@@ -179,6 +179,8 @@ try:
         page.goto(f'http://127.0.0.1:{PORT}/menu'); page.wait_for_selector('text=Hamburguesa', timeout=8000)
         check(page.locator('text=Mesa 5').count() == 0 and page.locator('button:has-text("Agregar")').count() == 0, 'Carta pública (/menu): se ve la carta sin mesa y sin botones para pedir')
         check(any(f == 'get_public_info' for f, b in calls), 'Carta pública: pide solo los datos públicos del local')
+        if os.environ.get('SHOTS'):
+            page.set_viewport_size({'width': 390, 'height': 844}); time.sleep(0.9); page.screenshot(path='/tmp/shot_menu_movil.png'); page.set_viewport_size({'width': 1366, 'height': 800})
         STATE['wa'] = '51987654321'
         ctx.route('https://wa.me/**', lambda r: r.fulfill(status=200, body='ok', headers={'content-type': 'text/html'}))
         page.goto(f'http://127.0.0.1:{PORT}/menu'); page.wait_for_selector('text=Hamburguesa', timeout=8000)
@@ -371,6 +373,7 @@ try:
             page.goto(f'http://127.0.0.1:{PORT}/usuarios'); page.wait_for_selector('text=Crear usuario'); time.sleep(0.6); page.screenshot(path='/tmp/shot_users.png', full_page=True)
             page.goto(f'http://127.0.0.1:{PORT}/caja'); page.wait_for_selector('text=Nuevo pedido'); time.sleep(0.6); page.screenshot(path='/tmp/shot_caja.png', full_page=True)
             page.evaluate("localStorage.clear(); sessionStorage.clear()"); page.goto(f'http://127.0.0.1:{PORT}/login'); page.wait_for_selector('#user'); time.sleep(0.6); page.screenshot(path='/tmp/shot_login.png')
+            page.set_viewport_size({'width': 390, 'height': 844}); time.sleep(0.9); page.screenshot(path='/tmp/shot_login_movil.png'); page.set_viewport_size({'width': 1366, 'height': 800})
         check(not js_errors, 'Sin errores de JavaScript en ninguna pantalla' + (f' -> {js_errors[:3]}' if js_errors else ''))
         br.close()
 finally:

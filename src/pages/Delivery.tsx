@@ -67,7 +67,7 @@ export default function Delivery() {
       <div className="p-3 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="flex items-center gap-2 text-2xl"><Bike size={26} className="text-brand-600" /> Delivery</h1>
+            <h1 className="page-title">Delivery</h1>
             <p className="text-sm text-slate-600">Sigue cada pedido a domicilio desde la cocina hasta la puerta del cliente.{!settings.delivery_enabled && <b className="text-red-700"> El delivery está desactivado en Ajustes.</b>}</p>
           </div>
         </div>
@@ -75,15 +75,15 @@ export default function Delivery() {
         {loading ? <Loading /> : error ? <ErrorBox text={error} onRetry={reload} /> : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {COLS.map((c) => (
-              <section key={c.key} className="flex min-h-[30vh] flex-col rounded-2xl border border-slate-200 bg-white" aria-label={c.title}>
-                <h2 className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 text-lg font-bold text-slate-900">
+              <section key={c.key} className="flex min-h-[30vh] flex-col" aria-label={c.title}>
+                <h2 className="col-title flex items-center justify-between gap-2 border-b-2 border-slate-900 px-1 pb-2.5 pt-1 text-slate-900">
                   <span className="flex items-center gap-2.5">
                     <span className={`inline-flex h-3 w-3 shrink-0 rounded-full transition-[background-color,box-shadow] duration-300 ${cols[c.key].length ? `${c.dot} ${c.glow}` : 'bg-slate-300'}`} aria-hidden />
                     {c.title}
                   </span>
-                  <span className="rounded-full bg-slate-100 px-2.5 text-base font-semibold text-slate-600">{cols[c.key].length}</span>
+                  <span className="text-base font-semibold tabular-nums text-slate-600">{cols[c.key].length}</span>
                 </h2>
-                <div className="stagger flex-1 space-y-3 overflow-y-auto p-3">
+                <div className="stagger flex-1 space-y-3 overflow-y-auto pt-4">
                   {cols[c.key].length === 0 && <p className="py-8 text-center text-slate-500">{c.empty}</p>}
                   {cols[c.key].map((o) => {
                     const paid = o.payment_status === 'paid'
@@ -92,7 +92,7 @@ export default function Delivery() {
                     const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.delivery_address ?? '')}`
                     const wa = `https://wa.me/51${o.delivery_phone ?? ''}`
                     return (
-                      <article key={o.id} className={`enter rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm ${late ? 'ring-2 ring-red-400' : ''}`}>
+                      <article key={o.id} className={`enter rounded-lg border border-slate-200 bg-white p-3.5 ${late ? 'ring-2 ring-red-400' : ''}`}>
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <div className="text-xl font-extrabold leading-tight">#{o.order_number} · {o.delivery_name}</div>

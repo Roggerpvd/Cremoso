@@ -91,7 +91,7 @@ export default function Users() {
     <AppShell>
       <div className="mx-auto max-w-5xl space-y-6 p-3 sm:p-6">
         <div>
-          <h1 className="text-3xl">Personal y puestos</h1>
+          <h1 className="page-title">Personal y puestos</h1>
           <p className="mt-1 text-sm text-slate-600">Crea cuentas con usuario y contraseña y define qué puede hacer cada puesto. No necesitas entrar a Supabase.</p>
         </div>
 
@@ -261,7 +261,7 @@ function RoleModal({ role, onClose, onSaved }: { role: Role | null; onClose: () 
             </div>
           </fieldset>
         ))}
-        {perms.has('users.manage') && <p className="rounded-xl bg-amber-50 p-2.5 text-xs text-amber-800">Este permiso permite crear usuarios y asignar el puesto de Administrador: úsalo solo para personas de máxima confianza.</p>}
+        {perms.has('users.manage') && <p className="rounded-md bg-amber-50 p-2.5 text-xs text-amber-800">Este permiso permite crear usuarios y asignar el puesto de Administrador: úsalo solo para personas de máxima confianza.</p>}
       </div>
     </Modal>
   )

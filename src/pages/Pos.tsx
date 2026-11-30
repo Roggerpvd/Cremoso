@@ -36,7 +36,7 @@ export default function Pos() {
             </button>
           )}
           <button className={`chip ${tab === 'accounts' ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300 bg-white'}`} onClick={() => setTab('accounts')}>
-            Cuentas {unpaid.length > 0 && <span className="rounded-full bg-black/20 px-1.5 text-xs">{unpaid.length}</span>}
+            Cuentas {unpaid.length > 0 && <span className="rounded-sm bg-black/15 px-1.5 text-xs">{unpaid.length}</span>}
           </button>
         </div>
         {can('orders.create') && ord.awaiting.length > 0 && <AwaitingPanel orders={ord.awaiting} reload={ord.reload} />}
@@ -226,7 +226,7 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
             <div className={`grid grid-cols-5 gap-1.5 sm:grid-cols-6 lg:grid-cols-5 ${noTable || delivery ? 'hidden' : ''}`}>
               {tables.map((t) => (
                 <button key={t.id} onClick={() => setTableId(t.id)} title={t.name ?? ''}
-                  className={`press rounded-xl border py-2 text-sm font-semibold ${
+                  className={`press rounded-md border py-2 text-sm font-semibold ${
                     tableId === t.id ? 'border-brand-600 bg-brand-600 text-white'
                       : occupied.has(t.id) ? 'border-brand-300 bg-brand-50 text-brand-700' : 'border-slate-300 bg-white hover:bg-slate-50'}`}>
                   {t.number}
@@ -416,7 +416,7 @@ function AwaitingPanel({ orders, reload }: { orders: Order[]; reload: () => void
       <p className="text-xs text-slate-600">Pedidos hechos desde el celular de un cliente. Confirma solo si hay alguien en esa mesa: recién ahí llegan a cocina.</p>
       <ul className="stagger mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {orders.map((o) => (
-          <li key={o.id} className="rounded-2xl border border-slate-200/80 bg-white/80 p-3">
+          <li key={o.id} className="rounded-lg border border-slate-200/80 bg-panel p-3">
             <div className="flex items-start justify-between gap-2">
               <div><div className="font-bold">#{o.order_number} · {tableLabel(o.tables)}</div><div className="text-xs text-slate-600">{new Date(o.created_at).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}</div></div>
               <div className="font-semibold">{fmt(o.total)}</div>

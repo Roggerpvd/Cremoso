@@ -1,5 +1,7 @@
 # Diseño y movimiento
 
+> **Actualización:** la dirección visual vigente es «Tinta sobre crema» (ver `docs/DIRECCION_DE_DISENO.md`); reemplaza al vidrio y los relieves que se mencionan abajo. Las reglas de **movimiento** y **legibilidad** de este documento siguen vigentes.
+
 Guía de lo aplicado a la interfaz y de dónde sale. Las tres referencias son repositorios públicos de GitHub; se leyeron sus reglas y se aplicó lo que corresponde a una **aplicación de trabajo** (caja y cocina), no a una página de marketing.
 
 | Referencia | Licencia | Qué se tomó |

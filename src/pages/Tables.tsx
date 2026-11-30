@@ -58,7 +58,7 @@ export default function Tables() {
       <AppShell>
         <div className="mx-auto max-w-6xl space-y-4 p-3 sm:p-5">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-bold">Mesas y códigos QR</h1>
+            <h1 className="page-title">Mesas y códigos QR</h1>
             <div className="ml-auto flex gap-2">
               <button className="btn btn-secondary" disabled={!tables.length} onClick={() => setPrinting(tables.filter((t) => t.is_active))}><Printer size={16} /> Imprimir todos</button>
               <button className="btn btn-primary" onClick={() => setEdit({ number: (tables.at(-1)?.number ?? 0) + 1, capacity: 4, is_active: true })}><Plus size={16} /> Nueva mesa</button>
@@ -71,7 +71,7 @@ export default function Tables() {
             </div>
           )}
           <div className="card flex flex-wrap items-center gap-4 p-4">
-            <div className="rounded-xl bg-white p-2"><QRCodeCanvas id="qr-carta" value={`${base}/menu`} size={512} marginSize={2} level="M" style={{ width: 96, height: 96 }} /></div>
+            <div className="rounded-md bg-white p-2"><QRCodeCanvas id="qr-carta" value={`${base}/menu`} size={512} marginSize={2} level="M" style={{ width: 96, height: 96 }} /></div>
             <div className="min-w-48 flex-1">
               <div className="font-semibold">QR de la carta (solo ver)</div>
               <p className="text-xs text-slate-600">Abre directo la carta, sin mesa y sin poder pedir. Sirve para la entrada, la vitrina o redes sociales. Los pedidos solo se hacen con el QR de cada mesa.</p>
@@ -138,7 +138,7 @@ function PrintSheet({ tables, name, urlOf }: { tables: TableRow[] | null; name: 
     <div ref={ref} className="print-area hidden print:block">
       <div className="grid grid-cols-2 gap-6">
         {tables.map((t) => (
-          <div key={t.id} className="print-card flex flex-col items-center rounded-2xl border-2 border-slate-800 p-6 text-center">
+          <div key={t.id} className="print-card flex flex-col items-center rounded-lg border-2 border-slate-800 p-6 text-center">
             <div className="text-xl font-bold">{name}</div>
             <div className="mt-1 text-5xl font-extrabold">Mesa {t.number}</div>
             <div className="my-4"><QRCodeSVG value={urlOf(t)} size={230} marginSize={1} level="M" /></div>

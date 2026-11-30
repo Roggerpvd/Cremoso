@@ -18,6 +18,8 @@ npx supabase functions deploy staff-admin --no-verify-jwt
 
 **Alternativa sin terminal:** en el panel de Supabase → *Edge Functions* → *Deploy a new function* → *Via Editor*, ponle el nombre exacto `staff-admin`, pega el contenido de `supabase/functions/staff-admin/index.ts` y despliega.
 
+**Prueba rápida (30 segundos):** abre en el navegador `https://<tu-project-ref>.supabase.co/functions/v1/staff-admin`. Si responde `NOT_FOUND` / «Requested function was not found», la función **no está publicada**. Si responde cualquier otra cosa (`METHOD_NOT_ALLOWED`, «Missing authorization header»…), **sí está publicada** y el problema es de conexión o de un bloqueador del navegador. (La lógica de la función se probó con un simulador: crear, repetir usuario, eliminar, último administrador, eliminarse a sí mismo, cambiar contraseña y permisos.)
+
 **Cómo comprobar que quedó publicada:** *Supabase → Edge Functions* debe listar `staff-admin` con estado activo. Si al crear o eliminar un usuario sale «No se pudo contactar la función staff-admin» (o *Failed to send a request to the Edge Function*), casi siempre es que no está publicada, o que se publicó con otro nombre o en otro proyecto. Después de cada cambio en este archivo hay que volver a desplegarla.
 Supabase le entrega a la función las variables `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` automáticamente; no tienes que configurarlas.
 

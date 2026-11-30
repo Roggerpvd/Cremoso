@@ -46,6 +46,9 @@ Copia las fotos en `public/images/menu/` y elígelas en **Carta → Editar produ
 ### Delivery
 Pedidos a domicilio con datos del cliente, envío y «paga con» en Caja, pantalla de despacho con repartidor, y pedido por WhatsApp desde la carta pública. Guía en `docs/DELIVERY.md`. Requiere la migración `supabase/migrations/20260106000000_delivery.sql`.
 
+### Dirección de diseño
+«Tinta sobre crema»: papel cálido, tinta, un solo acento azul acero, tipografía serif para la marca y filetes finos en lugar de tarjetas. Detalle y cómo ponerle tu propia foto de portada en `docs/DIRECCION_DE_DISENO.md`.
+
 ### Diseño y movimiento
 Tema azul acero, calendario propio y animaciones cortas y suaves. Criterios y valores en `docs/DISENO.md`.
 

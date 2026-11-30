@@ -101,7 +101,7 @@ export function DatePicker({ value, onChange, min, max, range, id }: Props) {
 
       {open && (
         <div role="dialog" aria-label="Elegir fecha" data-align={align}
-          className={`pop card absolute z-40 mt-2 w-[19rem] max-w-[calc(100vw-1rem)] !bg-white p-3 shadow-2xl ${align === 'right' ? 'right-0' : 'left-0'}`}>
+          className={`pop card absolute z-40 mt-2 w-[19rem] max-w-[calc(100vw-1rem)] !bg-white p-3 shadow-[0_18px_44px_-22px_rgba(29,26,21,.5)] ${align === 'right' ? 'right-0' : 'left-0'}`}>
           <div className="mb-2 flex items-center justify-between">
             <button type="button" className="btn btn-ghost btn-sm !px-2" onClick={() => go(-1)} aria-label="Mes anterior"><ChevronLeft size={16} /></button>
             <div className="text-sm font-semibold" aria-live="polite">{monthLabel(view)}</div>
@@ -116,10 +116,10 @@ export function DatePicker({ value, onChange, min, max, range, id }: Props) {
               return (
                 <button key={iso} type="button" role="gridcell" data-date={iso} disabled={dis} tabIndex={iso === focus ? 0 : -1}
                   aria-selected={sel} aria-current={isToday ? 'date' : undefined} onClick={() => pick(iso)}
-                  className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition-[transform,background-color,color] duration-150 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30
-                    ${sel ? 'bg-brand-600 font-semibold text-white shadow-[0_6px_12px_-6px_rgba(40,69,97,.8)]'
+                  className={`mx-auto flex h-9 w-9 items-center justify-center rounded-md text-sm transition-[transform,background-color,color] duration-150 active:scale-95 disabled:cursor-not-allowed disabled:opacity-30
+                    ${sel ? 'bg-brand-600 font-semibold text-white'
                       : rng ? 'bg-brand-100 text-brand-800'
-                      : outside ? 'text-slate-300 hover:bg-white/70' : 'text-slate-700 hover:bg-white/80'}
+                      : outside ? 'text-slate-300 hover:bg-panel' : 'text-slate-700 hover:bg-panel'}
                     ${isToday && !sel ? 'ring-1 ring-brand-400' : ''}`}>
                   {d.getDate()}
                 </button>

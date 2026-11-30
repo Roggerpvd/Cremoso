@@ -44,7 +44,7 @@ export default function SettingsPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-2xl space-y-4 p-3 sm:p-5">
-        <h1 className="text-lg font-bold">Ajustes del local</h1>
+        <h1 className="page-title">Ajustes del local</h1>
         <div className="card grid gap-4 p-5 sm:grid-cols-2">
           <div className="sm:col-span-2"><Field label="Nombre del restaurante"><input className="input" value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} /></Field></div>
           <Field label="Símbolo de moneda"><input className="input" value={s.currency_symbol} maxLength={4} onChange={(e) => setS({ ...s, currency_symbol: e.target.value })} /></Field>
@@ -58,7 +58,7 @@ export default function SettingsPage() {
           <Field label="Teléfono (opcional)"><input className="input" value={s.phone ?? ''} onChange={(e) => setS({ ...s, phone: e.target.value })} /></Field>
           <div className="sm:col-span-2"><Field label="Dirección (opcional)"><input className="input" value={s.address ?? ''} onChange={(e) => setS({ ...s, address: e.target.value })} /></Field></div>
           <div className="sm:col-span-2 border-t border-slate-200 pt-4"><h2 className="font-semibold">Delivery</h2></div>
-          {legacyDlv ? <div className="sm:col-span-2 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><b>Falta actualizar la base de datos.</b> Ejecuta en Supabase el archivo <code>supabase/migrations/20260106000000_delivery.sql</code> para activar el delivery.</div> : (
+          {legacyDlv ? <div className="sm:col-span-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><b>Falta actualizar la base de datos.</b> Ejecuta en Supabase el archivo <code>supabase/migrations/20260106000000_delivery.sql</code> para activar el delivery.</div> : (
             <>
               <div className="sm:col-span-2"><Toggle checked={s.delivery_enabled} onChange={(v) => setS({ ...s, delivery_enabled: v })} label="Aceptar pedidos a domicilio (delivery)" /></div>
               <Field label={`Costo de envío por defecto (${s.currency_symbol})`} hint="Se propone en cada delivery; Caja puede cambiarlo en cada pedido."><input className="input" type="number" min={0} max={200} step="0.5" value={s.delivery_fee_default} onChange={(e) => setS({ ...s, delivery_fee_default: Number(e.target.value) })} /></Field>
@@ -69,7 +69,7 @@ export default function SettingsPage() {
           <div className="sm:col-span-2 border-t border-slate-200 pt-4"><h2 className="font-semibold">Pedidos por QR</h2></div>
           <div className="sm:col-span-2"><Toggle checked={s.qr_ordering_enabled} onChange={(v) => setS({ ...s, qr_ordering_enabled: v })} label="Permitir pedir desde el celular (si lo apagas, la carta queda solo para ver)" /></div>
           <Field label="Máx. pedidos QR pendientes por mesa" hint="Freno anti-spam: cuántos pedidos puede tener una mesa esperando a cocina."><input className="input" type="number" min={1} max={20} value={s.qr_max_pending_per_table} onChange={(e) => setS({ ...s, qr_max_pending_per_table: Number(e.target.value) })} /></Field>
-          {legacy && <div className="sm:col-span-2 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><b>Falta actualizar la base de datos.</b> Ejecuta en Supabase (SQL Editor) el archivo <code>supabase/migrations/20260104000000_qr_seguridad_y_personal.sql</code>. Mientras tanto el resto de los ajustes se guarda con normalidad, pero la carta del QR no funcionará.</div>}
+          {legacy && <div className="sm:col-span-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><b>Falta actualizar la base de datos.</b> Ejecuta en Supabase (SQL Editor) el archivo <code>supabase/migrations/20260104000000_qr_seguridad_y_personal.sql</code>. Mientras tanto el resto de los ajustes se guarda con normalidad, pero la carta del QR no funcionará.</div>}
           {!legacy && <div className="sm:col-span-2"><Toggle checked={s.qr_requires_confirmation} onChange={(v) => setS({ ...s, qr_requires_confirmation: v })} label="Los pedidos del QR esperan la confirmación de Caja (recomendado)" />
             <p className="mt-1 text-xs text-slate-600">Un pedido hecho desde el celular no llega a cocina hasta que el personal lo acepta en Caja. Así una broma o un pedido de alguien que no está en el local no genera trabajo ni cobro. Si lo apagas, los pedidos llegan directo a cocina.</p></div>}
           {!legacy && <Field label="Duración de la sesión del QR (minutos)" hint="Al escanear el QR el cliente puede pedir durante este tiempo. También se cierra al pagar la cuenta de la mesa. 0 = sin límite (no recomendado)."><input className="input" type="number" min={0} max={1440} value={s.qr_session_minutes} onChange={(e) => setS({ ...s, qr_session_minutes: Number(e.target.value) })} /></Field>}

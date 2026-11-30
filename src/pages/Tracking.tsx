@@ -53,7 +53,7 @@ export default function Tracking() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {STATES.map((s) => (
             <button key={s} onClick={() => setStatus(status === s ? 'all' : s)}
-              className={`card p-4 text-left transition ${status === s ? 'ring-2 ring-brand-500' : 'hover:shadow-md'}`}>
+              className={`card p-4 text-left transition ${status === s ? 'ring-2 ring-brand-500' : 'hover:'}`}>
               <div className={`text-3xl font-extrabold ${sColor[s]}`}>{counts[s]}</div>
               <div className="text-sm text-slate-600">{sPlural[s]}</div>
             </button>

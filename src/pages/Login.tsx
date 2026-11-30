@@ -1,11 +1,27 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { homeFor, useAuth } from '../auth/AuthProvider'
 import { errorMessage } from '../lib/errors'
 import { useSettings } from '../lib/settings'
 import { APP_NAME } from '../lib/brand'
-import { Logo, Spinner } from '../components/ui'
+import { Spinner, Wordmark } from '../components/ui'
 import { enableStaffInstall } from '../lib/pwa'
+
+/** Portada: si el local sube public/images/brand/portada.jpg se muestra esa foto; si no, la taza dibujada. */
+function Portada() {
+  const [photo, setPhoto] = useState(false)
+  return (
+    <>
+      {/* se precarga en segundo plano: solo reemplaza al dibujo si existe y carga bien */}
+      <img src="/images/brand/portada.jpg" alt="" className="hidden" onLoad={() => setPhoto(true)} />
+      {photo
+        ? <img src="/images/brand/portada.jpg" alt="Fotografía de la casa" className="absolute inset-0 h-full w-full object-cover" />
+        : <img src="/images/brand/crema.svg" alt="" aria-hidden="true" className="turn-in absolute left-1/2 top-1/2 w-[112%] max-w-none -translate-x-1/2 -translate-y-1/2" />}
+    </>
+  )
+}
+
+const d = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties
 
 export default function Login() {
   const { signIn, session, profile, can } = useAuth()
@@ -29,37 +45,43 @@ export default function Login() {
   }
 
   return (
-    <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-10 p-5 lg:grid-cols-[1.2fr_420px] lg:gap-16">
-      <div>
-        <div className="mb-8 flex items-center gap-2.5">
-          <Logo size={36} />
-          <span className="text-lg font-bold tracking-tight">{APP_NAME}</span>
+    <div className="grid min-h-screen lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+      <section className="relative flex flex-col justify-between overflow-hidden px-6 py-8 sm:px-12 lg:px-16">
+        {/* en pantallas pequeñas la taza queda detrás del titular, como una marca de agua */}
+        <img src="/images/brand/crema.svg" alt="" aria-hidden="true" className="turn-in pointer-events-none absolute -right-28 top-20 w-64 opacity-25 sm:-right-16 sm:w-96 sm:opacity-40 lg:hidden" />
+        <Wordmark name={APP_NAME} size="lg" className="reveal relative" />
+
+        <div className="relative my-10 max-w-xl">
+          <h1 className="display reveal" style={d(80)}>Cada pedido, en su punto.</h1>
+          <p className="reveal mt-6 max-w-md text-lg text-slate-600" style={d(160)}>
+            Acceso para el personal de la casa. Cada puesto entra con su usuario y ve solo lo que le corresponde.
+          </p>
+
+          <form onSubmit={submit} className="reveal mt-8 max-w-sm space-y-4" style={d(240)}>
+            <div>
+              <label className="label" htmlFor="user">Usuario</label>
+              <input id="user" className="input" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required value={user} onChange={(e) => setUser(e.target.value)} />
+            </div>
+            <div>
+              <label className="label" htmlFor="pw">Contraseña</label>
+              <input id="pw" className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            </div>
+            <label className="flex items-start gap-2.5 text-sm text-slate-600">
+              <input type="checkbox" className="mt-1" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+              <span>Mantener la sesión en este equipo (solo en equipos de un único puesto, como la tableta de cocina).</span>
+            </label>
+            {err && <p role="alert" className="border-l-2 border-red-700 bg-red-50 px-3 py-2 text-sm text-red-800">{err}</p>}
+            <button className="btn btn-primary btn-lg w-full" disabled={busy}>{busy ? <Spinner /> : 'Ingresar'}</button>
+          </form>
         </div>
-        <h1 className="display">Pedidos, cocina y caja en un solo lugar.</h1>
-        <p className="mt-5 max-w-md text-base text-slate-600">
-          Acceso del personal{settings.name && settings.name !== APP_NAME ? ` · ${settings.name}` : ''}. Cada puesto entra con su usuario y ve solo lo que le corresponde.
-        </p>
-      </div>
-      <form onSubmit={submit} className="card w-full space-y-4 p-6 sm:p-8">
-        <div>
-          <h2 className="text-xl font-bold">Iniciar sesión</h2>
-          <p className="text-sm text-slate-600">Usa tu usuario y contraseña.</p>
-        </div>
-        <div>
-          <label className="label" htmlFor="user">Usuario</label>
-          <input id="user" className="input" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required value={user} onChange={(e) => setUser(e.target.value)} />
-        </div>
-        <div>
-          <label className="label" htmlFor="pw">Contraseña</label>
-          <input id="pw" className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-        </div>
-        <label className="flex items-start gap-2 text-xs text-slate-600">
-          <input type="checkbox" className="mt-0.5" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-          <span>Mantener la sesión en este equipo (úsalo solo en equipos de un único puesto, p. ej. la tableta de cocina). Si no lo marcas, cada pestaña tiene su propia sesión.</span>
-        </label>
-        {err && <p className="rounded-xl bg-red-50/80 p-2.5 text-sm text-red-700">{err}</p>}
-        <button className="btn btn-primary btn-lg w-full" disabled={busy}>{busy ? <Spinner /> : 'Ingresar'}</button>
-      </form>
+
+        <p className="reveal relative text-sm text-slate-600" style={d(320)}>{settings.name && settings.name !== APP_NAME ? settings.name : 'Sistema de pedidos'}</p>
+      </section>
+
+      <aside className="relative hidden overflow-hidden border-l border-slate-200 lg:block" style={{ background: '#efe5d1' }} aria-hidden="true">
+        <Portada />
+        <p className="absolute bottom-6 left-8 text-xs tracking-wide text-slate-700">Taza de la casa · crema en espiral</p>
+      </aside>
     </div>
   )
 }

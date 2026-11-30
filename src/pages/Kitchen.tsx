@@ -82,15 +82,15 @@ export default function Kitchen() {
       {loading ? <Loading /> : error ? <ErrorBox text={error} onRetry={reload} /> : (
         <div className="grid gap-3 p-3 sm:p-4 md:grid-cols-2 xl:grid-cols-4">
           {COLUMNS.map((c) => (
-            <section key={c.status} className="flex min-h-[40vh] flex-col rounded-2xl border border-slate-200 bg-white">
-              <h2 className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 text-lg font-bold text-slate-900">
+            <section key={c.status} className="flex min-h-[40vh] flex-col">
+              <h2 className="col-title flex items-center justify-between gap-2 border-b-2 border-slate-900 px-1 pb-2.5 pt-1 text-slate-900">
                 <span className="flex items-center gap-2.5">
                   <PhaseDot on={cols[c.status].length > 0} dot={c.dot} glow={c.glow} pulse={c.status === 'pending'} />
                   {c.title}
                 </span>
-                <span className="rounded-full bg-slate-100 px-2.5 text-base font-semibold text-slate-600">{cols[c.status].length}</span>
+                <span className="text-base font-semibold tabular-nums text-slate-600">{cols[c.status].length}</span>
               </h2>
-              <div className="flex-1 space-y-3 overflow-y-auto p-3">
+              <div className="flex-1 space-y-3 overflow-y-auto pt-4">
                 {cols[c.status].length === 0 && <p className="py-8 text-center text-slate-500">Sin pedidos</p>}
                 {cols[c.status].map((o) => {
                   const next = nextAction(o, can)
@@ -98,7 +98,7 @@ export default function Kitchen() {
                   const mins = minutesSince(o.created_at, now)
                   const late = (o.status === 'pending' || o.status === 'preparing') && mins >= 15
                   return (
-                    <article key={o.id} className={`enter rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm ${late ? 'ring-2 ring-red-400' : ''}`}>
+                    <article key={o.id} className={`enter rounded-lg border border-slate-200 bg-white p-4 text-slate-900 ${late ? 'ring-2 ring-red-400' : ''}`}>
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-2 text-3xl font-extrabold leading-none"><PhaseDot on dot={DOT_BY_STATUS[o.status]} glow={COLUMNS.find((x) => x.status === o.status)?.glow ?? ''} size="h-2.5 w-2.5" />#{o.order_number}</div>
@@ -123,17 +123,19 @@ export default function Kitchen() {
                       </ul>
                       {o.customer_note && <div className="mt-2 flex items-start gap-1 rounded bg-amber-100 px-2 py-1 text-base font-medium text-amber-900"><Bell size={16} className="mt-0.5 shrink-0" />{o.customer_note}</div>}
                       {(next || undo) && (
-                        <div className="mt-3 flex gap-2">
-                          {next && (
+                        <div className="mt-3 flex items-center gap-2">
+                          {next ? (
                             <button disabled={busy.has(o.id)} onClick={() => move(o, next.to)}
-                              className="btn btn-primary btn-lg flex-1 whitespace-nowrap !px-3">
+                              className="btn btn-primary btn-lg min-w-0 flex-1 whitespace-nowrap !px-2 !text-[0.95rem]">
                               {next.label}
                             </button>
+                          ) : (
+                            <p className="flex-1 text-sm font-medium text-emerald-800">{o.status === 'ready' ? (o.order_kind === 'delivery' ? (o.dispatched_at ? 'En camino con el repartidor' : 'Listo para despacho') : 'Listo para entregar') : ''}</p>
                           )}
-                          {undo && <button disabled={busy.has(o.id)} onClick={() => move(o, undo.to)} className="btn btn-secondary btn-lg !px-4" title={undo.label}><Undo2 size={18} /></button>}
+                          {undo && <button disabled={busy.has(o.id)} onClick={() => move(o, undo.to)} className="btn btn-secondary btn-lg shrink-0 !px-3.5" title={undo.label} aria-label={undo.label}><Undo2 size={18} /></button>}
                         </div>
                       )}
-                      {!next && o.status === 'ready' && <p className="mt-3 text-center text-sm font-medium text-emerald-800">{o.order_kind === 'delivery' ? (o.dispatched_at ? 'En camino con el repartidor' : 'Listo para despacho') : 'Listo para entregar'}</p>}
+                      {!next && !undo && o.status === 'ready' && <p className="mt-3 text-sm font-medium text-emerald-800">{o.order_kind === 'delivery' ? (o.dispatched_at ? 'En camino con el repartidor' : 'Listo para despacho') : 'Listo para entregar'}</p>}
                     </article>
                   )
                 })}

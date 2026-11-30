@@ -45,7 +45,7 @@ export const ConnectionPill = ({ conn, dark = false }: { conn: Conn; dark?: bool
   } as const
   const [dot, label, Icon] = map[conn]
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${dark ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-700'}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium ${dark ? 'text-white' : 'text-slate-700'}`}>
       <span className={`h-2 w-2 rounded-full ${dot} ${conn === 'online' ? '' : 'animate-pulse'}`} />
       <Icon size={14} /> <span className="hidden xl:inline">{label}</span>
     </span>
@@ -71,8 +71,8 @@ export function Modal({ title, onClose, children, wide = false, footer }: {
     return () => window.removeEventListener('keydown', h)
   }, [close])
   return (
-    <div data-closing={closing} className="modal-overlay fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 p-0 backdrop-blur-[3px] sm:items-center sm:p-4" onMouseDown={close}>
-      <div data-closing={closing} className={`modal-panel flex max-h-[92vh] w-full flex-col rounded-t-3xl border border-white/70 bg-white/90 shadow-2xl backdrop-blur-xl sm:rounded-3xl ${wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'}`}
+    <div data-closing={closing} className="modal-overlay fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 p-0] sm:items-center sm:p-4" onMouseDown={close}>
+      <div data-closing={closing} className={`modal-panel flex max-h-[92vh] w-full flex-col rounded-t-lg border border-slate-200 bg-panel shadow-[0_18px_44px_-22px_rgba(29,26,21,.5)] sm:rounded-lg ${wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'}`}
         onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div className="flex items-center justify-between border-b border-slate-200/70 px-5 py-3">
           <h2 className="text-base font-semibold">{title}</h2>
@@ -105,17 +105,22 @@ export const Toggle = ({ checked, onChange, label, disabled }: { checked: boolea
 
 export const Empty = ({ text }: { text: string }) => <div className="p-10 text-center text-sm text-slate-500">{text}</div>
 
-/** Logotipo RestoPOS (cubiertos sobre azul acero). Coincide con public/favicon.svg. */
-export function Logo({ size = 32 }: { size?: number }) {
+/** Marca: una "C" geométrica (anillo abierto) en azul acero. Coincide con public/favicon.svg. */
+export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="shrink-0">
-      <defs>
-        <linearGradient id="rp-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#5b93c2" /><stop offset="1" stopColor="#2f5578" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="16" fill="url(#rp-g)" />
-      <path d="M20 14v14a6 6 0 0 0 4 5.6V50h4V33.6A6 6 0 0 0 32 28V14h-3v10h-2V14h-3v10h-2V14zM42 14c-4 0-7 5-7 11 0 4 2 6 4 7v18h4V14z" fill="#fff" />
+      <rect width="64" height="64" rx="10" fill="#386994" />
+      <circle cx="32" cy="32" r="14" fill="none" stroke="#f7f2e9" strokeWidth="7" strokeDasharray="66 22" transform="rotate(38 32 32)" />
     </svg>
+  )
+}
+
+/** Logotipo: marca + nombre en serif con espaciado amplio. */
+export function Wordmark({ name, size = 'md', className = '' }: { name: string; size?: 'md' | 'lg'; className?: string }) {
+  return (
+    <span className={`inline-flex items-center ${size === 'lg' ? 'gap-3.5' : 'gap-2.5'} ${className}`}>
+      <Logo size={size === 'lg' ? 34 : 26} />
+      <span className={`serif uppercase text-slate-900 ${size === 'lg' ? 'text-[1.55rem] tracking-[0.2em]' : 'text-[1.1rem] tracking-[0.2em]'}`}>{name}</span>
+    </span>
   )
 }

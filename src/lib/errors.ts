@@ -1,3 +1,4 @@
+import { SUPABASE_URL } from './config'
 // Traduce los códigos de error de la base de datos (RAISE EXCEPTION) y de red a mensajes claros.
 const MESSAGES: Record<string, string> = {
   FORBIDDEN: 'No tienes permiso para realizar esta acción.',
@@ -32,7 +33,7 @@ const MESSAGES: Record<string, string> = {
   USERNAME_TAKEN: 'Ya existe un usuario con ese nombre.',
   CREATE_FAILED: 'No se pudo crear el usuario. Revisa los datos e inténtalo de nuevo.',
   ROLE_ASSIGN_FAILED: 'El usuario se creó pero no se pudo asignar el puesto. Asígnalo desde la lista.',
-  FUNCTION_UNREACHABLE: 'No se pudo contactar la función «staff-admin» de Supabase. Casi siempre es porque aún no está publicada: sigue los pasos de docs/USUARIOS_Y_PUESTOS.md (sección «Publicar la función»).',
+  FUNCTION_UNREACHABLE: `No se pudo contactar la función «staff-admin». Prueba abrir ${SUPABASE_URL}/functions/v1/staff-admin en el navegador: si responde NOT_FOUND, falta publicarla (docs/USUARIOS_Y_PUESTOS.md); si responde cualquier otra cosa, sí está publicada y el problema es de conexión o de bloqueo del navegador.`,
   FUNCTION_NOT_DEPLOYED: 'Falta publicar la función staff-admin en Supabase (ver docs/USUARIOS_Y_PUESTOS.md).',
   DELETE_FAILED: 'No se pudo eliminar el usuario.',
   UPDATE_FAILED: 'No se pudo actualizar la contraseña.',

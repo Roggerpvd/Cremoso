@@ -1,7 +1,8 @@
+import type { CSSProperties } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { CheckCircle2, ChefHat, ClipboardList, Minus, Plus, ShoppingBag, StickyNote, X } from 'lucide-react'
-import { Loading, Spinner } from '../../components/ui'
+import { CheckCircle2, Minus, Plus, ShoppingBag, StickyNote, X } from 'lucide-react'
+import { Loading, Logo, Spinner } from '../../components/ui'
 import { api } from '../../lib/api'
 import { supabase } from '../../lib/supabase'
 import { errorCode, errorMessage } from '../../lib/errors'
@@ -207,70 +208,89 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
   const myTotal = orders.filter((o) => o.status !== 'cancelled').reduce((s, o) => s + o.total, 0)
 
   return (
-    <div className="mx-auto min-h-screen max-w-xl bg-white pb-28 shadow-sm">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="flex items-center justify-between px-4 py-3">
-          <h1 className="text-lg font-bold">{info.restaurant}</h1>
-          {!readOnly && <span className="rounded-full bg-brand-600 px-3 py-1 text-sm font-semibold text-white">Mesa {info.number}</span>}
-        </div>
-        {!readOnly && <div className="flex border-t border-slate-100">
-          {([['menu', 'Carta', ChefHat], ['orders', `Mis pedidos${orders.length ? ` (${orders.length})` : ''}`, ClipboardList]] as const).map(([k, l, Icon]) => (
-            <button key={k} onClick={() => setView(k)} className={`flex flex-1 items-center justify-center gap-1.5 py-2.5 text-sm font-medium ${view === k ? 'border-b-2 border-brand-600 text-brand-700' : 'text-slate-600'}`}><Icon size={16} />{l}</button>
-          ))}
-        </div>}
-        {view === 'menu' && (
-          <div className="flex gap-2 overflow-x-auto px-4 py-2">
-            <button className={`chip ${cat === 'all' ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300'}`} onClick={() => setCat('all')}>Todo</button>
-            {cats.map((c) => <button key={c.id} className={`chip ${cat === c.id ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300'}`} onClick={() => setCat(c.id)}>{c.name}</button>)}
+    <div className="mx-auto min-h-screen max-w-2xl bg-paper pb-28">
+      <header>
+        {/* Portada: nombre del local en serif, la taza dibujada y el número de mesa */}
+        <div className="relative overflow-hidden px-5 pb-7 pt-9">
+          <img src="/images/brand/crema.svg" alt="" aria-hidden="true" className="turn-in pointer-events-none absolute -right-14 -top-14 w-48 opacity-30 sm:-right-10 sm:-top-10 sm:w-72 sm:opacity-90" />
+          <div className="relative">
+            <div className="reveal flex items-center gap-2.5 text-slate-700" style={{ '--d': '0ms' } as CSSProperties}>
+              <Logo size={22} />
+              <span className="text-xs font-semibold uppercase tracking-[0.2em]">{readOnly ? 'La carta' : `Mesa ${info.number}`}</span>
+            </div>
+            <h1 className="serif reveal mt-5 max-w-[14ch] text-[3rem] font-normal leading-[0.95] tracking-[-0.02em] text-slate-900 sm:text-[3.8rem]" style={{ '--d': '80ms' } as CSSProperties}>{info.restaurant}</h1>
+            <p className="reveal mt-4 max-w-[21rem] text-slate-600" style={{ '--d': '160ms' } as CSSProperties}>
+              {readOnly ? 'La carta de la casa.' : 'Elige lo que quieras, pídelo desde tu mesa y sigue tu pedido aquí.'}
+            </p>
           </div>
-        )}
+        </div>
+
+        <nav className="sticky top-0 z-20 border-y border-slate-200 bg-paper" aria-label="Carta">
+          {!readOnly && (
+            <div className="flex px-2">
+              {([['menu', 'Carta'], ['orders', `Mis pedidos${orders.length ? ` (${orders.length})` : ''}`]] as const).map(([k, l]) => (
+                <button key={k} onClick={() => setView(k)} aria-current={view === k ? 'page' : undefined}
+                  className={`-mb-px border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${view === k ? 'border-brand-600 text-slate-900' : 'border-transparent text-slate-600 hover:text-slate-900'}`}>{l}</button>
+              ))}
+            </div>
+          )}
+          {view === 'menu' && (
+            <div className={`flex gap-5 overflow-x-auto px-5 ${readOnly ? '' : 'border-t border-slate-200'}`}>
+              {[{ id: 'all', name: 'Todo' }, ...cats].map((c) => (
+                <button key={c.id} onClick={() => setCat(c.id as typeof cat)}
+                  className={`-mb-px shrink-0 border-b-2 py-3 text-sm font-medium transition-colors ${cat === c.id ? 'border-brand-600 text-slate-900' : 'border-transparent text-slate-600 hover:text-slate-900'}`}>{c.name}</button>
+              ))}
+            </div>
+          )}
+        </nav>
       </header>
 
       {view === 'menu' ? (
         <main>
-          {!canOrder && <p className="m-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{readOnly ? 'Esta es la carta para ver. Para pedir, escanea el código QR de tu mesa o pídele al mozo.' : 'Los pedidos desde el celular están desactivados por ahora. Puedes ver la carta y pedirle al mozo.'}</p>}
+          {!canOrder && <p className="m-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{readOnly ? 'Esta es la carta para ver. Para pedir, escanea el código QR de tu mesa o pídelo al personal.' : 'Los pedidos desde el celular están desactivados por ahora. Puedes ver la carta y pedirlo al personal.'}</p>}
           {shown.length === 0 && <p className="p-10 text-center text-sm text-slate-500">No hay productos en esta categoría.</p>}
-          <ul className="divide-y divide-slate-100">
+          <ul className="stagger divide-y divide-slate-200 px-5">
             {shown.map((p) => {
               const img = imageUrl(p.image_path)
               const qty = cart[p.id]?.q ?? 0
               return (
-                <li key={p.id} className={`flex gap-3 p-4 ${p.is_available ? '' : 'grayscale'}`}>
+                <li key={p.id} className={`flex gap-4 py-5 ${p.is_available ? '' : 'grayscale'}`}>
                   <div className="min-w-0 flex-1">
-                    <h3 className="font-semibold leading-tight">{p.name}</h3>
-                    {p.description && <p className="mt-0.5 line-clamp-2 text-sm text-slate-600">{p.description}</p>}
-                    {p.ingredients && <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">{p.ingredients}</p>}
-                    <div className="mt-1.5">
-                      <span className="font-bold text-brand-700">{money_(p.final_price)}</span>
-                      {p.final_price < p.price && <span className="ml-2 text-xs text-slate-500 line-through">{money_(p.price)}</span>}
+                    <div className="flex items-baseline gap-2">
+                      <h3 className={`serif text-[1.5rem] font-normal leading-tight ${p.is_available ? '' : 'line-through decoration-slate-400'}`}>{p.name}</h3>
+                      <span aria-hidden="true" className="mb-1.5 min-w-4 flex-1 border-b border-dotted border-slate-400" />
+                      <span className="shrink-0 font-semibold">{money_(p.final_price)}</span>
+                    </div>
+                    {p.final_price < p.price && <div className="text-right text-xs text-slate-600">antes <span className="line-through">{money_(p.price)}</span></div>}
+                    {p.description && <p className="mt-1 line-clamp-2 text-sm text-slate-600">{p.description}</p>}
+                    {p.ingredients && <p className="mt-0.5 line-clamp-1 text-xs text-slate-600">{p.ingredients}</p>}
+                    <div className="mt-3">
+                      {!p.is_available ? <span className="badge border border-slate-300 text-slate-700">Agotado</span>
+                        : !canOrder ? null
+                        : qty === 0 ? <button className="btn btn-secondary btn-sm" onClick={() => setQty(p.id, 1)}><Plus size={14} /> Agregar</button>
+                        : <div className="inline-flex items-center border border-brand-600 text-brand-700" style={{ borderRadius: 6 }}>
+                            <button className="px-3 py-2" onClick={() => setQty(p.id, -1)} aria-label="Quitar uno"><Minus size={16} /></button>
+                            <span className="min-w-8 text-center font-bold">{qty}</span>
+                            <button className="px-3 py-2" onClick={() => setQty(p.id, 1)} aria-label="Agregar uno"><Plus size={16} /></button>
+                          </div>}
                     </div>
                   </div>
-                  <div className="flex w-24 shrink-0 flex-col items-center gap-2">
-                    {img && <img src={img} alt="" loading="lazy" decoding="async" className="h-20 w-24 rounded-xl object-cover" />}
-                    {!p.is_available ? <span className="badge bg-red-100 text-red-700">AGOTADO</span>
-                      : !canOrder ? null
-                      : qty === 0 ? <button className="btn btn-primary btn-sm w-full" onClick={() => setQty(p.id, 1)}><Plus size={14} /> Agregar</button>
-                      : <div className="flex w-full items-center justify-between rounded-lg border border-brand-600 text-brand-700">
-                          <button className="p-1.5" onClick={() => setQty(p.id, -1)} aria-label="Quitar uno"><Minus size={16} /></button>
-                          <span className="font-bold">{qty}</span>
-                          <button className="p-1.5" onClick={() => setQty(p.id, 1)} aria-label="Agregar uno"><Plus size={16} /></button>
-                        </div>}
-                  </div>
+                  {img && <img src={img} alt="" loading="lazy" decoding="async" className="h-24 w-24 shrink-0 self-start rounded-md object-cover" />}
                 </li>
               )
             })}
           </ul>
         </main>
       ) : (
-        <main className="space-y-3 p-4">
+        <main className="space-y-3 px-5 py-6">
           {justSent && (
-            <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
+            <div className="flex items-start gap-3 rounded-md border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
               <CheckCircle2 className="mt-0.5 shrink-0" />
               <div><div className="font-bold">{justSent.awaiting ? `¡Pedido #${justSent.n} enviado!` : `¡Pedido #${justSent.n} enviado a cocina!`}</div><div className="text-sm">{justSent.awaiting ? 'El personal lo confirmará en unos momentos y recién entonces llegará a cocina. Para pagar, pide la cuenta al personal.' : 'Aquí puedes ver cómo avanza. Para pagar, pide la cuenta al personal.'}</div></div>
             </div>
           )}
           {orders.length === 0 ? <p className="py-10 text-center text-sm text-slate-500">Todavía no has hecho pedidos en esta mesa.</p> : orders.map((o) => (
-            <div key={o.id} className="rounded-xl border border-slate-200 p-4">
+            <div key={o.id} className="border-t border-slate-200 py-4">
               <div className="flex items-center justify-between">
                 <span className="font-bold">Pedido #{o.order_number}</span>
                 <span className={`badge ${o.status === 'pending' && o.is_confirmed === false ? AWAITING.cls : CUSTOMER_STATUS[o.status].cls}`}>{o.status === 'pending' && o.is_confirmed === false ? AWAITING.text : CUSTOMER_STATUS[o.status].text}</span>
@@ -279,14 +299,14 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
               <div className="mt-2 text-right text-sm font-semibold">{money_(o.total)}</div>
             </div>
           ))}
-          {orders.length > 0 && <div className="flex justify-between rounded-xl bg-slate-100 p-4 font-bold"><span>Total de la mesa</span><span>{money_(myTotal)}</span></div>}
+          {orders.length > 0 && <div className="flex justify-between border-t-2 border-slate-900 pt-4 font-bold"><span className="serif text-[1.4rem] font-normal">Total de la mesa</span><span>{money_(myTotal)}</span></div>}
           <button className="btn btn-secondary w-full" onClick={() => { setJustSent(null); setView('menu') }}>Seguir pidiendo</button>
         </main>
       )}
 
       {view === 'menu' && count > 0 && canOrder && (
-        <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-xl bg-gradient-to-t from-white via-white to-transparent p-4 pt-8">
-          <button className="btn btn-primary btn-lg w-full justify-between shadow-lg" onClick={() => { setError(''); setSheet(true) }}>
+        <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-2xl border-t border-slate-200 bg-paper p-3">
+          <button className="btn btn-primary btn-lg w-full justify-between" onClick={() => { setError(''); setSheet(true) }}>
             <span className="flex items-center gap-2"><ShoppingBag size={20} /> Ver mi pedido ({count})</span><span>{money_(total)}</span>
           </button>
         </div>
@@ -294,7 +314,7 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
 
       {sheet && (
         <div className="fixed inset-0 z-40 flex items-end bg-slate-900/50" onMouseDown={() => !sending && setSheet(false)}>
-          <div className="mx-auto flex max-h-[92vh] w-full max-w-xl flex-col rounded-t-3xl bg-white" onMouseDown={(e) => e.stopPropagation()}>
+          <div className="mx-auto flex max-h-[92vh] w-full max-w-2xl flex-col rounded-t-lg bg-panel" onMouseDown={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <h2 className="text-lg font-bold">Tu pedido · Mesa {info.number}</h2>
               <button onClick={() => setSheet(false)} disabled={sending} aria-label="Cerrar"><X /></button>
@@ -316,7 +336,7 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
                 </div>
               ))}
               {viaWa && (
-                <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+                <div className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
                   <div className="text-sm font-semibold">Datos para la entrega</div>
                   <input className="input" maxLength={80} placeholder="Tu nombre" aria-label="Tu nombre" value={wa.name} onChange={(e) => setWa({ ...wa, name: e.target.value })} />
                   <input className="input" maxLength={200} placeholder="Dirección (calle, número, urbanización)" aria-label="Dirección" value={wa.address} onChange={(e) => setWa({ ...wa, address: e.target.value })} />

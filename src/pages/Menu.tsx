@@ -226,14 +226,14 @@ function ProductForm({ initial, cats, onClose, onSaved }: { initial: Partial<Pro
             </div>
           </div>
           {local && (
-            <div className="mt-3 rounded-2xl border border-slate-200/80 bg-white/70 p-3">
+            <div className="mt-3 rounded-lg border border-slate-200/80 bg-panel p-3">
               {local.length === 0 ? (
                 <p className="text-sm text-slate-600">No hay imágenes en <code>public{LOCAL_IMAGE_DIR}</code>. Copia tus fotos en esa carpeta del proyecto, reinicia <code>npm run dev</code> (o vuelve a publicar) y aparecerán aquí.</p>
               ) : (
                 <div className="grid max-h-56 grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6">
                   {local.map((name) => (
                     <button key={name} type="button" title={name} onClick={() => { setPick(name); setFile(null); setRemoveImg(false); setPreview(`${LOCAL_IMAGE_DIR}/${name}`); setLocal(null) }}
-                      className={`press overflow-hidden rounded-xl border bg-white ${pick === name || p.image_path === `${LOCAL_IMAGE_DIR}/${name}` ? 'border-brand-600 ring-2 ring-brand-300' : 'border-slate-200'}`}>
+                      className={`press overflow-hidden rounded-md border bg-white ${pick === name || p.image_path === `${LOCAL_IMAGE_DIR}/${name}` ? 'border-brand-600 ring-2 ring-brand-300' : 'border-slate-200'}`}>
                       <img src={`${LOCAL_IMAGE_DIR}/${name}`} alt={name} loading="lazy" className="aspect-square w-full object-cover" />
                     </button>
                   ))}
