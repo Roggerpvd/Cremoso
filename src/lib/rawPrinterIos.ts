@@ -3,7 +3,7 @@ import { METHOD_LABEL, type PaidGroup, type Receipt, type RestaurantSettings } f
 import { money, orderPlace, phonePretty, uuid } from './util'
 
 const CHANNEL = { internal: 'Caja/Salón', qr: 'QR' } as const
-const PAPER_COLS = 42 // Ancho estándar de caracteres para impresora térmica de 80 mm (72 mm útiles)
+const PAPER_COLS = 48 // Fuente A: 48 caracteres en 80 mm (576 puntos / 12 puntos por carácter)
 
 export function isIosDevice(): boolean {
   if (typeof navigator === 'undefined') return false
@@ -13,13 +13,28 @@ export function isIosDevice(): boolean {
   return isAppleMobile || isIpadOs13Plus
 }
 
-function toBase64(text: string): string {
-  const utf8 = new TextEncoder().encode(text)
+function toBase64Bytes(bytes: Uint8Array): string {
   let binary = ''
-  for (let i = 0; i < utf8.length; i += 1) {
-    binary += String.fromCharCode(utf8[i])
+  // Procesar en bloques para evitar exceder el límite de argumentos de btoa.
+  const chunkSize = 0x8000
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, Math.min(i + chunkSize, bytes.length))
+    binary += String.fromCharCode(...chunk)
   }
   return btoa(binary)
+}
+
+function toEscPosBytes(text: string): Uint8Array {
+  const body = new TextEncoder().encode(text.replace(/\r?\n/g, '\r\n'))
+  // Inicializa ESC/POS, selecciona fuente A y alineación izquierda.
+  // Al final alimenta el papel y ejecuta el corte total (ADV-8011N dispone de cortador).
+  const header = [0x1b, 0x40, 0x1b, 0x4d, 0x00, 0x1b, 0x61, 0x00, 0x1b, 0x32]
+  const footer = [0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x00]
+  const bytes = new Uint8Array(header.length + body.length + footer.length)
+  bytes.set(header, 0)
+  bytes.set(body, header.length)
+  bytes.set(footer, header.length + body.length)
+  return bytes
 }
 
 function toBase64Url(text: string): string {
@@ -175,8 +190,8 @@ export function printPaidTicketOnIosBrRawPrinter(
     jobId: uuid(),
     printerId: 'default',
     copies,
-    format: 'text',
-    dataBase64: toBase64(ticketText),
+    format: 'escpos',
+    dataBase64: toBase64Bytes(toEscPosBytes(ticketText)),
   }
 
   const encoded = toBase64Url(JSON.stringify(job))
