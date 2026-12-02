@@ -3,7 +3,7 @@ import { METHOD_LABEL, type PaidGroup, type Receipt, type RestaurantSettings } f
 import { money, orderPlace, phonePretty, uuid } from './util'
 
 const CHANNEL = { internal: 'Caja/Salón', qr: 'QR' } as const
-const PAPER_COLS = 48 // Fuente A: 48 caracteres en 80 mm (576 puntos / 12 puntos por carácter)
+const PAPER_COLS = 48 // Fuente A: 48 caracteres aprox. en 80 mm / 72 mm imprimibles
 
 export function isIosDevice(): boolean {
   if (typeof navigator === 'undefined') return false
@@ -15,26 +15,32 @@ export function isIosDevice(): boolean {
 
 function toBase64Bytes(bytes: Uint8Array): string {
   let binary = ''
-  // Procesar en bloques para evitar exceder el límite de argumentos de btoa.
-  const chunkSize = 0x8000
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    const chunk = bytes.subarray(i, Math.min(i + chunkSize, bytes.length))
-    binary += String.fromCharCode(...chunk)
-  }
+  // Evita el límite de argumentos de String.fromCharCode(...bytes) en tickets largos.
+  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i])
   return btoa(binary)
 }
 
-function toEscPosBytes(text: string): Uint8Array {
-  const body = new TextEncoder().encode(text.replace(/\r?\n/g, '\r\n'))
-  // Inicializa ESC/POS, selecciona fuente A y alineación izquierda.
-  // Al final alimenta el papel y ejecuta el corte total (ADV-8011N dispone de cortador).
-  const header = [0x1b, 0x40, 0x1b, 0x4d, 0x00, 0x1b, 0x61, 0x00, 0x1b, 0x32]
-  const footer = [0x0a, 0x0a, 0x0a, 0x1d, 0x56, 0x00]
-  const bytes = new Uint8Array(header.length + body.length + footer.length)
-  bytes.set(header, 0)
-  bytes.set(body, header.length)
-  bytes.set(footer, header.length + body.length)
-  return bytes
+function buildEscPosPayload(ticketText: string): Uint8Array {
+  const encoder = new TextEncoder()
+  const text = encoder.encode(ticketText.replace(/\r?\n/g, '\n'))
+  // ESC @: inicializar; LF extra para separar el final del ticket; GS V 0: corte completo.
+  // El protocolo BR RawPrinter recibe bytes ESC/POS, no una cadena declarada como "text".
+  const commands = new Uint8Array([0x1b, 0x40])
+  const feed = new Uint8Array([0x0a, 0x0a, 0x0a])
+  const cut = new Uint8Array([0x1d, 0x56, 0x00])
+  const payload = new Uint8Array(commands.length + text.length + feed.length + cut.length)
+  payload.set(commands, 0)
+  payload.set(text, commands.length)
+  payload.set(feed, commands.length + text.length)
+  payload.set(cut, commands.length + text.length + feed.length)
+  return payload
+}
+
+function toBase64(text: string): string {
+  const utf8 = new TextEncoder().encode(text)
+  let binary = ''
+  for (let i = 0; i < utf8.length; i += 1) binary += String.fromCharCode(utf8[i])
+  return btoa(binary)
 }
 
 function toBase64Url(text: string): string {
@@ -186,15 +192,17 @@ export function printPaidTicketOnIosBrRawPrinter(
   if (!isIosDevice()) return false
 
   const ticketText = formatPaidTicketForThermal80mm(settings, group, receipt)
+  const escposBytes = buildEscPosPayload(ticketText)
   const job = {
     jobId: uuid(),
     printerId: 'default',
-    copies,
+    copies: Math.min(20, Math.max(1, Math.floor(copies))),
     format: 'escpos',
-    dataBase64: toBase64Bytes(toEscPosBytes(ticketText)),
+    dataBase64: toBase64Bytes(escposBytes),
   }
 
   const encoded = toBase64Url(JSON.stringify(job))
+  // Se ejecuta directamente desde el botón pulsado por el usuario en Safari/iOS.
   window.location.href = `thermalprinter://print?v=1&job=${encoded}`
   return true
 }
