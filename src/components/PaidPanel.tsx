@@ -2,6 +2,7 @@ import { FileText, Printer, Receipt as ReceiptIcon } from 'lucide-react'
 import { DatePicker } from './DatePicker'
 import { printNode } from './Print'
 import { Ticket } from './Ticket'
+import { printPaidTicketOnIosBrRawPrinter } from '../lib/rawPrinterIos'
 import { Empty, ErrorBox, Loading } from './ui'
 import { useSettings } from '../lib/settings'
 import { orderPlace, timeHM, todayISO } from '../lib/util'
@@ -10,6 +11,7 @@ import type { usePaidGroups } from '../hooks/usePaidGroups'
 
 /** Imprime el ticket de consumo de un cobro (con el N.º de boleta si ya se emitió). */
 export function printTicketOf(settings: RestaurantSettings, g: PaidGroup, r: Receipt | null | undefined) {
+  if (printPaidTicketOnIosBrRawPrinter(settings, g, r)) return
   printNode(<Ticket settings={settings} orders={g.orders} kind="consumo" payment={{ method: g.method, reference: g.reference, paid_at: g.paid_at }} boletaRef={r?.sunat_ref ?? null} />)
 }
 
