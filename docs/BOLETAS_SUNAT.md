@@ -11,8 +11,8 @@
 **El sistema NO emite la boleta por sí mismo ni se conecta a SUNAT.** No existe en este entorno una herramienta `/emitir-factura-boleta-sunat`, y emitir de forma automática exige credenciales y un servicio que solo tú puedes contratar o activar (ver "Emisión automática" abajo). La Clave SOL **jamás** se escribe en este sistema.
 
 ## Flujo
-1. Cobra la cuenta en **Caja** (Cuentas por mesa → Cobrar).
-2. Entra a **Comprobantes**, elige la fecha y el cobro.
+1. Cobra la cuenta en **Caja** (cuentas a la izquierda → abre la cuenta → Cobrar). Al cobrar aparece el diálogo con **Imprimir ticket** y **Preparar boleta**.
+2. Si ya cobraste antes, entra a **Caja → Cobradas**, elige la fecha y el cobro.
 3. **Ticket**: pulsa *Ticket* → se abre la impresión (impresora térmica de 80 mm o cualquier impresora).
 4. **Boleta**: pulsa *Boleta* → escribe el **nombre del cliente**; revisa **producto, cantidad y monto** (vienen precargados; puedes consolidar en una línea "Consumo en restaurante"); *Guardar datos*.
 5. Emite la boleta en SUNAT (portal SOL → Comprobantes de pago → SEE-SOL → Boleta de Venta Electrónica, o la app Emprender SUNAT) copiando los datos con *Copiar datos* o imprimiendo la *hoja de datos*.

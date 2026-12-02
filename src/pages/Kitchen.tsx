@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Bell, Maximize, StickyNote, Undo2, Volume2, VolumeX } from 'lucide-react'
 import { AppShell } from '../components/AppShell'
 import { ChannelBadge, ConnectionPill, Loading, ErrorBox } from '../components/ui'
 import { nextAction, undoAction } from '../components/orderActions'
 import { useAuth } from '../auth/AuthProvider'
 import { useOrders } from '../hooks/useOrders'
+import { DeliveryBoard } from './Delivery'
+import { TrackingBoard } from './Tracking'
 import { useNow } from '../hooks/useNow'
 import { useToast } from '../components/Toast'
 import { beep, elapsedLabel, minutesSince, orderPlace, timeHM, unlockAudio } from '../lib/util'
@@ -30,25 +33,14 @@ function PhaseDot({ on, dot, glow, pulse = false, size = 'h-3 w-3' }: { on: bool
   )
 }
 
-export default function Kitchen() {
+type Orders = ReturnType<typeof useOrders>
+
+function KitchenBoard({ ord }: { ord: Orders }) {
   const { can } = useAuth()
   const toast = useToast()
-  const [sound, setSound] = useState(() => localStorage.getItem('kds-sound') === '1')
   const [busy, setBusy] = useState<Set<string>>(new Set())
   const now = useNow(20000)
-
-  const soundRef = useMemo(() => ({ on: sound }), [sound])
-  const onNew = useCallback((o: Order) => {
-    if (soundRef.on) beep(3)
-    toast(`Nuevo pedido #${o.order_number} · ${orderPlace(o)}`, 'info')
-  }, [soundRef, toast])
-  const onCancelled = useCallback((o: Order) => {
-    if (soundRef.on) beep(1)
-    toast(`Pedido #${o.order_number} (${orderPlace(o)}) fue CANCELADO`, 'error')
-  }, [soundRef, toast])
-  const { orders, conn, loading, error, reload, changeStatus } = useOrders({ onNew, onCancelled })
-
-  useEffect(() => { localStorage.setItem('kds-sound', sound ? '1' : '0') }, [sound])
+  const { orders, loading, error, reload, changeStatus } = ord
 
   const cols = useMemo(() => {
     const recent = now - 60 * 60000
@@ -63,22 +55,8 @@ export default function Kitchen() {
     finally { setBusy((b) => { const n = new Set(b); n.delete(o.id); return n }) }
   }
 
-  const right = (
-    <div className="flex items-center gap-2">
-      <ConnectionPill conn={conn} />
-      <button className={`btn btn-sm ${sound ? 'btn-primary' : 'btn-secondary'}`}
-        onClick={() => { unlockAudio(); setSound(!sound); if (!sound) beep(1) }}
-        title="Sonido al llegar un pedido (el navegador exige activarlo con un clic)">
-        {sound ? <Volume2 size={15} /> : <VolumeX size={15} />} <span className="hidden 2xl:inline">{sound ? 'Sonido activo' : 'Activar sonido'}</span>
-      </button>
-      <button className="btn btn-sm btn-secondary" onClick={() => document.documentElement.requestFullscreen?.()} title="Pantalla completa">
-        <Maximize size={15} />
-      </button>
-    </div>
-  )
-
   return (
-    <AppShell plain right={right}>
+    <>
       {loading ? <Loading /> : error ? <ErrorBox text={error} onRetry={reload} /> : (
         <div className="grid gap-3 p-3 sm:p-4 md:grid-cols-2 xl:grid-cols-4">
           {COLUMNS.map((c) => (
@@ -144,6 +122,74 @@ export default function Kitchen() {
           ))}
         </div>
       )}
+    </>
+  )
+}
+
+const VIEWS = [
+  ['cocina', 'Cocina'],
+  ['delivery', 'Delivery'],
+  ['seguimiento', 'Seguimiento'],
+] as const
+type View = (typeof VIEWS)[number][0]
+
+/** Una sola pantalla para todo el flujo del pedido: Cocina (preparar), Delivery (despachar) y Seguimiento (ver todo). */
+export default function Kitchen() {
+  const toast = useToast()
+  const [params, setParams] = useSearchParams()
+  const view: View = (VIEWS.find(([k]) => k === params.get('vista'))?.[0]) ?? 'cocina'
+  const [sound, setSound] = useState(() => localStorage.getItem('kds-sound') === '1')
+  useEffect(() => { localStorage.setItem('kds-sound', sound ? '1' : '0') }, [sound])
+
+  const soundRef = useMemo(() => ({ on: sound }), [sound])
+  const onNew = useCallback((o: Order) => {
+    if (soundRef.on) beep(3)
+    toast(`Nuevo pedido #${o.order_number} · ${orderPlace(o)}`, 'info')
+  }, [soundRef, toast])
+  const onCancelled = useCallback((o: Order) => {
+    if (soundRef.on) beep(1)
+    toast(`Pedido #${o.order_number} (${orderPlace(o)}) fue CANCELADO`, 'error')
+  }, [soundRef, toast])
+  // Una sola suscripción en tiempo real para las tres vistas (el aviso de pedido nuevo suena en cualquiera de ellas)
+  const ord = useOrders({ onNew, onCancelled })
+
+  const counts: Record<View, number> = {
+    cocina: ord.orders.filter((o) => o.status === 'pending' || o.status === 'preparing').length,
+    delivery: ord.orders.filter((o) => o.order_kind === 'delivery' && o.status !== 'delivered').length,
+    seguimiento: ord.orders.filter((o) => o.status !== 'delivered').length,
+  }
+
+  const right = (
+    <div className="flex items-center gap-2">
+      <ConnectionPill conn={ord.conn} />
+      {view === 'cocina' && (
+        <>
+          <button className={`btn btn-sm ${sound ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => { unlockAudio(); setSound(!sound); if (!sound) beep(1) }}
+            title="Sonido al llegar un pedido (el navegador exige activarlo con un clic)">
+            {sound ? <Volume2 size={15} /> : <VolumeX size={15} />} <span className="hidden xl:inline">{sound ? 'Sonido activo' : 'Activar sonido'}</span>
+          </button>
+          <button className="btn btn-sm btn-secondary" onClick={() => document.documentElement.requestFullscreen?.()} title="Pantalla completa">
+            <Maximize size={15} />
+          </button>
+        </>
+      )}
+    </div>
+  )
+
+  return (
+    <AppShell plain right={right}>
+      <nav className="flex gap-1 border-b border-slate-200 px-2 sm:px-4" aria-label="Vistas de pedidos">
+        {VIEWS.map(([k, label]) => (
+          <button key={k} onClick={() => setParams(k === 'cocina' ? {} : { vista: k }, { replace: true })} aria-current={view === k ? 'page' : undefined}
+            className={`-mb-px border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${view === k ? 'border-brand-600 text-slate-900' : 'border-transparent text-slate-600 hover:text-slate-900'}`}>
+            {label} <span className="ml-1 text-xs font-medium text-slate-500">{counts[k]}</span>
+          </button>
+        ))}
+      </nav>
+      {view === 'cocina' && <KitchenBoard ord={ord} />}
+      {view === 'delivery' && <DeliveryBoard ord={ord} />}
+      {view === 'seguimiento' && <TrackingBoard ord={ord} />}
     </AppShell>
   )
 }

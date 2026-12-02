@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react'
-import { AppShell } from '../components/AppShell'
 import { Empty, ErrorBox, Field, Loading, Modal, Spinner, Toggle } from '../components/ui'
 import { useToast } from '../components/Toast'
 import { useSettings } from '../lib/settings'
@@ -12,7 +11,7 @@ import type { Category, Product, Promotion } from '../lib/types'
 
 type Tab = 'products' | 'categories' | 'promotions'
 
-export default function MenuAdmin() {
+export function MenuBoard() {
   const [tab, setTab] = useState<Tab>('products')
   const [cats, setCats] = useState<Category[]>([])
   const [prods, setProds] = useState<Product[]>([])
@@ -34,7 +33,7 @@ export default function MenuAdmin() {
   useEffect(() => { void load() }, [load])
 
   return (
-    <AppShell>
+    <>
       <div className="mx-auto max-w-5xl space-y-4 p-3 sm:p-5">
         <div className="flex gap-2">
           {([['products', 'Productos'], ['categories', 'Categorías'], ['promotions', 'Promociones']] as const).map(([k, l]) => (
@@ -47,7 +46,7 @@ export default function MenuAdmin() {
             : <Promotions cats={cats} prods={prods} promos={promos} reload={load} />
         )}
       </div>
-    </AppShell>
+    </>
   )
 }
 

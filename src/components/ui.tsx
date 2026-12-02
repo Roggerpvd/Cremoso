@@ -120,7 +120,7 @@ export function Wordmark({ name, size = 'md', className = '' }: { name: string; 
   return (
     <span className={`inline-flex items-center ${size === 'lg' ? 'gap-3.5' : 'gap-2.5'} ${className}`}>
       <Logo size={size === 'lg' ? 34 : 26} />
-      <span className={`serif uppercase text-slate-900 ${size === 'lg' ? 'text-[1.55rem] tracking-[0.2em]' : 'text-[1.1rem] tracking-[0.2em]'}`}>{name}</span>
+      <span className={`uppercase font-bold text-slate-900 ${size === 'lg' ? 'text-[1.35rem] tracking-[0.18em]' : 'text-[1rem] tracking-[0.18em]'}`}>{name}</span>
     </span>
   )
 }

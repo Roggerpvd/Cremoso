@@ -1,13 +1,11 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
-@import "@fontsource/instrument-serif/400.css";
-@import "@fontsource/instrument-serif/400-italic.css";
 
 /* ------------------------------------------------------------------
    CREMOSO · "Tinta sobre crema"
    Dirección: la carta impresa de una cafetería. Papel cálido, tinta casi negra y UN solo acento
    (azul acero) usado como un sello. Jerarquía con tipografía y filetes finos, no con cajas ni sombras.
-     · Display: Instrument Serif (títulos, marca, nombres de la carta)
+     · Display: Inter en negrita (títulos, marca, nombres de la carta)
      · Trabajo:  Inter (cuerpo y datos; números tabulares)
      · Formas: radio máximo 6–8 px, filetes de 1 px, sin degradados ni sombras (solo en elementos flotantes)
      · Movimiento: 150–260 ms, ease-out; solo transform/opacidad; se apaga con prefers-reduced-motion
@@ -21,7 +19,7 @@
   --text-2xl: 1.6rem;  --text-2xl--line-height: 1.25;
   --text-3xl: 2rem;    --text-3xl--line-height: 1.15;
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --font-serif: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;  /* sin serif: los títulos usan la misma Inter, en negrita */
 
   /* Acento: azul acero (el único color de marca) */
   --color-brand-50:  #f0f5fa;
@@ -37,33 +35,33 @@
 
   /* Neutros cálidos (reemplazan al gris azulado de Tailwind en todo el sistema) */
   --color-slate-50:  #faf7f1;
-  --color-slate-100: #f1ebdf;
-  --color-slate-200: #e2d9c8;
-  --color-slate-300: #cdc2ad;
-  --color-slate-400: #9d9381;
-  --color-slate-500: #6b6355;
-  --color-slate-600: #544d41;
-  --color-slate-700: #3f392f;
-  --color-slate-800: #2a261f;
-  --color-slate-900: #1d1a15;
-  --color-slate-950: #12100c;
+  --color-slate-100: #f4f4f5;
+  --color-slate-200: #e4e4e7;
+  --color-slate-300: #d4d4d8;
+  --color-slate-400: #a1a1aa;
+  --color-slate-500: #71717a;
+  --color-slate-600: #52525b;
+  --color-slate-700: #3f3f46;
+  --color-slate-800: #27272a;
+  --color-slate-900: #18181b;
+  --color-slate-950: #09090b;
 
-  --color-paper: #f7f2e9;
-  --color-panel: #fffdf8;
-  --color-ink: #1d1a15;
+  --color-paper: #ffffff;
+  --color-panel: #ffffff;
+  --color-ink: #18181b;
 }
 
 :root {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --rule: #ddd3c1;          /* filete suave */
-  --rule-strong: #b8ac95;   /* filete de campos y botones */
+  --rule: #e4e4e7;          /* filete suave */
+  --rule-strong: #a1a1aa;   /* filete de campos y botones */
   --radius: 6px;
 }
 
 @layer base {
-  html { font-size: 106.25%; -webkit-tap-highlight-color: transparent; scrollbar-width: thin; scrollbar-color: #b8ac95 transparent; }
+  html { font-size: 106.25%; -webkit-tap-highlight-color: transparent; scrollbar-width: thin; scrollbar-color: #a1a1aa transparent; }
   body {
     font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
@@ -82,16 +80,16 @@
   h1 { font-weight: 700; letter-spacing: -0.02em; }
   h2, h3 { letter-spacing: -0.01em; }
   p { text-wrap: pretty; }
-  ::placeholder { color: #6b6355; opacity: 1; }
+  ::placeholder { color: #71717a; opacity: 1; }
   button { cursor: pointer; }
 }
 
 @layer components {
   /* Tipografía de marca */
-  .serif { font-family: var(--font-serif); font-weight: 400; letter-spacing: -0.01em; }
-  .display { font-family: var(--font-serif); font-weight: 400; color: var(--color-ink); font-size: clamp(2.9rem, min(8vw, 11.5vh), 6.25rem); line-height: .92; letter-spacing: -0.025em; }
-  .page-title { font-family: var(--font-serif); font-weight: 400; font-size: 2.4rem; line-height: 1.05; letter-spacing: -0.015em; color: var(--color-ink); }
-  .col-title { font-family: var(--font-serif); font-weight: 400; font-size: 1.65rem; line-height: 1.1; letter-spacing: -0.01em; }
+  .serif { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.01em; }
+  .display { font-family: var(--font-sans); font-weight: 700; color: var(--color-ink); font-size: clamp(2.6rem, min(7vw, 10.5vh), 5.25rem); line-height: .98; letter-spacing: -0.035em; }
+  .page-title { font-family: var(--font-sans); font-weight: 700; font-size: 2rem; line-height: 1.1; letter-spacing: -0.025em; color: var(--color-ink); }
+  .col-title { font-family: var(--font-sans); font-weight: 700; font-size: 1.2rem; line-height: 1.2; letter-spacing: -0.015em; }
   .rule { border-top: 1px solid var(--rule); }
   .link-u { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 220ms var(--ease-out); }
   .link-u:hover { background-size: 100% 1px; }
@@ -113,7 +111,7 @@
   .input { @apply min-h-11 w-full bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none disabled:opacity-60;
            border: 1px solid var(--rule-strong); border-radius: var(--radius);
            transition: border-color 160ms ease, box-shadow 160ms var(--ease-out); }
-  .input:hover:not(:disabled) { border-color: #8f836c; }
+  .input:hover:not(:disabled) { border-color: #71717a; }
   .input:focus { border-color: var(--color-brand-600); box-shadow: 0 0 0 3px rgba(56, 105, 148, .18); }
   .label { @apply mb-1.5 block text-[0.8125rem] font-semibold text-slate-700; }
 
@@ -163,7 +161,7 @@
   .cal-prev { animation: slide-prev 190ms var(--ease-out) both; }
 
   /* Carga: esqueleto plano */
-  .skeleton { border-radius: 6px; background: linear-gradient(100deg, rgba(120,105,80,.10) 30%, rgba(120,105,80,.20) 50%, rgba(120,105,80,.10) 70%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+  .skeleton { border-radius: 6px; background: linear-gradient(100deg, rgba(113,113,122,.10) 30%, rgba(113,113,122,.20) 50%, rgba(113,113,122,.10) 70%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

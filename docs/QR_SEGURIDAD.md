@@ -10,7 +10,7 @@
 ## Cómo se usa
 - **Caja** muestra el panel **Por confirmar** con cada pedido del QR (mesa, productos, total). *Aceptar* lo envía a cocina; *Rechazar* lo cancela.
 - **Ajustes → Pedidos por QR:** «Los pedidos del QR esperan la confirmación de Caja» (recomendado) y «Duración de la sesión del QR» en minutos.
-- **Mesas y QR:** además de un QR por mesa hay un **QR de la carta (solo ver)** que abre `/menu`, sin mesa y sin poder pedir.
+- **Carta → Mesas y QR:** además de un QR por mesa hay un **QR de la carta (solo ver)** que abre `/menu`, sin mesa y sin poder pedir.
 - Si alguien se lleva una foto del QR de una mesa, usa **Regenerar** en esa mesa: el QR anterior y sus sesiones dejan de funcionar.
 
 ## Límites (sin rodeos)

@@ -1,4 +1,4 @@
-# RestoPOS — Pedidos para restaurante (POS + Cocina + Seguimiento + Menú QR)
+# CREMOSO — Pedidos para cafetería (Caja + Cocina + Delivery + Menú QR)
 
 Sistema real (no maqueta) de gestión de pedidos: caja/POS, carta digital, QR por mesa, pantalla de cocina (KDS) y pantalla de seguimiento, todo sincronizado en tiempo real mediante una sola base de datos.
 
@@ -12,12 +12,9 @@ Sistema real (no maqueta) de gestión de pedidos: caja/POS, carta digital, QR po
 | Ruta | Para quién | Qué hace |
 |---|---|---|
 | `/m/<token>` | Cliente (celular, sin instalar nada) | Ve la carta, arma el carrito, deja notas y confirma. El QR de cada mesa apunta aquí. |
-| `/caja` | Caja / Mozo | Toma pedidos internos **con mesa o sin mesa** (para llevar / mostrador), modifica/cancela según permisos, cobra y cierra cuentas. |
-| `/cocina` | Cocina | Pendiente → En preparación → Listo; se actualiza solo. |
-| `/seguimiento` | Salón / Admin | Mesa, número, hora, productos, estado y canal (interno/QR) de cada pedido. |
-| `/carta` | Admin | Categorías, productos, precios, foto, ingredientes, agotado y promociones. |
-| `/mesas` | Admin | Mesas y generación/impresión de QR (con regeneración del token). |
-| `/comprobantes` | Admin / Caja | Imprime el **ticket** de consumo y prepara la **boleta** (nombre, producto, cantidad, monto en S/). Ver `docs/BOLETAS_SUNAT.md`. |
+| `/caja` | Caja | **Todo el cobro en una sola pantalla.** A la izquierda, las **cuentas** (por cobrar y cobradas por fecha) y los pedidos del QR por confirmar; a la derecha, la toma de pedidos (con mesa, sin mesa o delivery). Al pulsar **Cobrar** aparecen las opciones de **ticket** y **boleta**. Ver `docs/BOLETAS_SUNAT.md`. |
+| `/cocina` | Cocina / Salón | **Tres vistas en una pantalla:** *Cocina* (pendiente → en preparación → listo → entregado), *Delivery* (despachar con el repartidor) y *Seguimiento* (todos los pedidos con su estado y canal). Se actualiza sola. |
+| `/carta` | Admin | **Dos vistas en una pantalla:** *Carta* (categorías, productos, precios, foto, agotado y promociones) y *Mesas y QR* (generación e impresión de QR, con regeneración del token). |
 | `/reportes` | Admin / Caja | Ventas por día, producto, canal y medio de pago. |
 | `/usuarios`, `/ajustes` | Admin | **Personal y puestos:** crea usuarios con usuario y contraseña y define puestos con sus permisos, todo desde la app (ver `docs/USUARIOS_Y_PUESTOS.md`). Ajustes: nombre del local, IGV, moneda, URL base del QR. |
 
@@ -53,7 +50,7 @@ Pedidos a domicilio con datos del cliente, envío y «paga con» en Caja, pantal
 Tema azul acero, calendario propio y animaciones cortas y suaves. Criterios y valores en `docs/DISENO.md`.
 
 ### Emitir la boleta con un agente de navegador (opcional)
-En **Comprobantes → Boleta**, el botón **Copiar para el agente** genera un bloque para el atajo `/emitir-boleta-sunat` de Claude en Chrome: el agente llena el formulario de SUNAT con tu sesión ya abierta y se detiene; **tú presionas Emitir**. Guía, riesgos y el archivo del atajo en `docs/EMISION_CON_AGENTE.md` y `agent/skills/emitir-boleta-sunat/SKILL.md`. No está probado contra el portal real.
+En **Caja → Cobradas → Boleta** (o en el diálogo que aparece al cobrar), el botón **Copiar para el agente** genera un bloque para el atajo `/emitir-boleta-sunat` de Claude en Chrome: el agente llena el formulario de SUNAT con tu sesión ya abierta y se detiene; **tú presionas Emitir**. Guía, riesgos y el archivo del atajo en `docs/EMISION_CON_AGENTE.md` y `agent/skills/emitir-boleta-sunat/SKILL.md`. No está probado contra el portal real.
 
 ### Crear personal desde la app (recomendado)
 Con el administrador logueado: **Personal → Crear usuario** (usuario, nombre, contraseña y puesto) y **Puestos y permisos → Nuevo puesto**. Requiere publicar una vez la función `staff-admin`; pasos en `docs/USUARIOS_Y_PUESTOS.md`. Los usuarios entran con **usuario y contraseña** (no necesitan correo).
@@ -96,3 +93,6 @@ docs/                  arquitectura, límites, boletas SUNAT, instalación local
 - **No emite comprobantes ante SUNAT.** El ticket de consumo dice «Comprobante» al pie, pero eso **no lo convierte en boleta electrónica**: la boleta válida es la que lleva serie-número emitida en SUNAT o por un proveedor autorizado (PSE/OSE). Imprime el *ticket* y prepara los datos de la *boleta*, que se emite en SUNAT (SEE-SOL, gratuito, con tu Clave SOL); el sistema registra la serie-número resultante. Las facturas y la emisión automática no están incluidas. Ver `docs/BOLETAS_SUNAT.md`.
 - En modo nube, si se cae Internet, el sistema no registra pedidos nuevos (no hay cola offline). Para operar sin Internet usa la instalación local.
 - Licencia del código: MIT. Revisa las licencias de las dependencias si las redistribuyes.
+
+
+> Direcciones anteriores: `/comprobantes`, `/seguimiento`, `/delivery` y `/mesas` siguen funcionando y llevan a la vista correspondiente de la pantalla unificada.

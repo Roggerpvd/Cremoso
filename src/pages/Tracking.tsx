@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Search, StickyNote } from 'lucide-react'
-import { AppShell } from '../components/AppShell'
-import { ChannelBadge, ConnectionPill, Empty, ErrorBox, Loading, StatusBadge } from '../components/ui'
+import { ChannelBadge, Empty, ErrorBox, Loading, StatusBadge } from '../components/ui'
 import { nextAction } from '../components/orderActions'
 import { useAuth } from '../auth/AuthProvider'
-import { useOrders } from '../hooks/useOrders'
+import type { useOrders } from '../hooks/useOrders'
 import { useNow } from '../hooks/useNow'
 import { useToast } from '../components/Toast'
 import { useSettings } from '../lib/settings'
@@ -15,11 +14,11 @@ import { type Order, type OrderChannel, type OrderStatus } from '../lib/types'
 
 const STATES: OrderStatus[] = ['pending', 'preparing', 'ready', 'delivered']
 
-export default function Tracking() {
+export function TrackingBoard({ ord }: { ord: ReturnType<typeof useOrders> }) {
   const { can } = useAuth()
   const { fmt } = useSettings()
   const toast = useToast()
-  const { orders, conn, loading, error, reload, changeStatus } = useOrders()
+  const { orders, loading, error, reload, changeStatus } = ord
   const now = useNow(30000)
   const [status, setStatus] = useState<OrderStatus | 'all'>('all')
   const [channel, setChannel] = useState<OrderChannel | 'all'>('all')
@@ -48,7 +47,7 @@ export default function Tracking() {
   const sPlural: Record<string, string> = { pending: 'Pendientes', preparing: 'En preparación', ready: 'Listos', delivered: 'Entregados' }
 
   return (
-    <AppShell right={<ConnectionPill conn={conn} />}>
+    <>
       <div className="mx-auto max-w-7xl space-y-4 p-3 sm:p-5">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {STATES.map((s) => (
@@ -112,6 +111,6 @@ export default function Tracking() {
           </div>
         )}
       </div>
-    </AppShell>
+    </>
   )
 }

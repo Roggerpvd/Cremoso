@@ -62,10 +62,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 const HOME_ORDER: [string, string[]][] = [
   ['/caja', ['orders.create', 'payments.register']],
   ['/cocina', ['orders.kitchen']],
-  ['/delivery', ['orders.delivery']],
-  ['/seguimiento', ['orders.view']],
+  ['/cocina?vista=delivery', ['orders.delivery']],
+  ['/cocina?vista=seguimiento', ['orders.view']],
   ['/carta', ['menu.manage']],
-  ['/mesas', ['tables.manage']],
+  ['/carta?vista=mesas', ['tables.manage']],
   ['/reportes', ['reports.view']],
   ['/usuarios', ['users.manage']],
   ['/ajustes', ['settings.manage']],

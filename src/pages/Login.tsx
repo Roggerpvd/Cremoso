@@ -78,7 +78,7 @@ export default function Login() {
         <p className="reveal relative text-sm text-slate-600" style={d(320)}>{settings.name && settings.name !== APP_NAME ? settings.name : 'Sistema de pedidos'}</p>
       </section>
 
-      <aside className="relative hidden overflow-hidden border-l border-slate-200 lg:block" style={{ background: '#efe5d1' }} aria-hidden="true">
+      <aside className="relative hidden overflow-hidden border-l border-slate-200 lg:block"  aria-hidden="true">
         <Portada />
         <p className="absolute bottom-6 left-8 text-xs tracking-wide text-slate-700">Taza de la casa · crema en espiral</p>
       </aside>

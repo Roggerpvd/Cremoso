@@ -218,7 +218,7 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
               <Logo size={22} />
               <span className="text-xs font-semibold uppercase tracking-[0.2em]">{readOnly ? 'La carta' : `Mesa ${info.number}`}</span>
             </div>
-            <h1 className="serif reveal mt-5 max-w-[14ch] text-[3rem] font-normal leading-[0.95] tracking-[-0.02em] text-slate-900 sm:text-[3.8rem]" style={{ '--d': '80ms' } as CSSProperties}>{info.restaurant}</h1>
+            <h1 className="reveal mt-5 max-w-[14ch] text-[2.6rem] font-bold leading-[1] tracking-[-0.035em] text-slate-900 sm:text-[3.3rem]" style={{ '--d': '80ms' } as CSSProperties}>{info.restaurant}</h1>
             <p className="reveal mt-4 max-w-[21rem] text-slate-600" style={{ '--d': '160ms' } as CSSProperties}>
               {readOnly ? 'La carta de la casa.' : 'Elige lo que quieras, pídelo desde tu mesa y sigue tu pedido aquí.'}
             </p>
@@ -257,7 +257,7 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
                 <li key={p.id} className={`flex gap-4 py-5 ${p.is_available ? '' : 'grayscale'}`}>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2">
-                      <h3 className={`serif text-[1.5rem] font-normal leading-tight ${p.is_available ? '' : 'line-through decoration-slate-400'}`}>{p.name}</h3>
+                      <h3 className={`text-[1.2rem] font-semibold leading-tight tracking-[-0.01em] ${p.is_available ? '' : 'line-through decoration-slate-400'}`}>{p.name}</h3>
                       <span aria-hidden="true" className="mb-1.5 min-w-4 flex-1 border-b border-dotted border-slate-400" />
                       <span className="shrink-0 font-semibold">{money_(p.final_price)}</span>
                     </div>
@@ -299,7 +299,7 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
               <div className="mt-2 text-right text-sm font-semibold">{money_(o.total)}</div>
             </div>
           ))}
-          {orders.length > 0 && <div className="flex justify-between border-t-2 border-slate-900 pt-4 font-bold"><span className="serif text-[1.4rem] font-normal">Total de la mesa</span><span>{money_(myTotal)}</span></div>}
+          {orders.length > 0 && <div className="flex justify-between border-t-2 border-slate-900 pt-4 font-bold"><span className="text-lg font-bold">Total de la mesa</span><span>{money_(myTotal)}</span></div>}
           <button className="btn btn-secondary w-full" onClick={() => { setJustSent(null); setView('menu') }}>Seguir pidiendo</button>
         </main>
       )}

@@ -30,6 +30,6 @@ Resultado de la última ejecución: todas pasan; 0 transacciones fallidas en con
 8. Inicia sesión como cocina: no debe poder cobrar ni editar la carta.
 9. Cierra y reabre `/cocina` con Internet cortado y restablecido: se pone al día sola.
 10. Regenera el QR de una mesa: el código antiguo deja de funcionar.
-11. En Comprobantes, imprime el ticket de un cobro con tu impresora real (térmica 80 mm o normal) y revisa el diseño.
+11. En Caja (tras cobrar, o en Cobradas), imprime el ticket de un cobro con tu impresora real (térmica 80 mm o normal) y revisa el diseño.
 12. Prepara una boleta de un cobro ≤ S/ 700 solo con el nombre, y otra > S/ 700: debe exigir DNI.
 13. Emite una boleta de prueba en SUNAT y registra su serie-número.

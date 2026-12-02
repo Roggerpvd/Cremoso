@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bike, MapPin, MessageCircle, Phone, Undo2, Wallet } from 'lucide-react'
-import { AppShell } from '../components/AppShell'
-import { ConnectionPill, ErrorBox, Loading } from '../components/ui'
+import { ErrorBox, Loading } from '../components/ui'
 import { useToast } from '../components/Toast'
 import { useAuth } from '../auth/AuthProvider'
-import { useOrders } from '../hooks/useOrders'
+import type { useOrders } from '../hooks/useOrders'
 import { useNow } from '../hooks/useNow'
 import { useSettings } from '../lib/settings'
 import { api } from '../lib/api'
@@ -15,7 +14,7 @@ import type { Order } from '../lib/types'
 
 /* Gestión de deliveries: en cocina → listo para salir → en camino → entregado.
    · Cocina prepara igual que siempre; aquí se asigna el repartidor y se marca la salida y la entrega.
-   · Cobrar se hace en Caja → Cuentas (el delivery aparece como una cuenta individual). */
+   · Cobrar se hace en Caja, en las cuentas de la izquierda (el delivery aparece como una cuenta individual). */
 
 const LAST_DRIVER = 'delivery-driver'
 
@@ -30,11 +29,11 @@ const COLS: { key: ColKey; title: string; dot: string; glow: string; empty: stri
 const colOf = (o: Order): ColKey =>
   o.status === 'delivered' ? 'done' : o.status === 'ready' ? (o.dispatched_at ? 'road' : 'ready') : 'kitchen'
 
-export default function Delivery() {
+export function DeliveryBoard({ ord }: { ord: ReturnType<typeof useOrders> }) {
   const { can } = useAuth()
   const { fmt, settings } = useSettings()
   const toast = useToast()
-  const { orders, conn, loading, error, reload, changeStatus } = useOrders()
+  const { orders, loading, error, reload, changeStatus } = ord
   const now = useNow(20000)
   const [busy, setBusy] = useState<Set<string>>(new Set())
   const [drivers, setDrivers] = useState<Record<string, string>>({})
@@ -60,18 +59,10 @@ export default function Delivery() {
     return run(o, () => api.dispatchDelivery(o.id, driver), `Delivery #${o.order_number} salió${driver ? ` con ${driver}` : ''}`)
   }
 
-  const right = <ConnectionPill conn={conn} />
-
   return (
-    <AppShell plain right={right}>
+    <>
       <div className="p-3 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="page-title">Delivery</h1>
-            <p className="text-sm text-slate-600">Sigue cada pedido a domicilio desde la cocina hasta la puerta del cliente.{!settings.delivery_enabled && <b className="text-red-700"> El delivery está desactivado en Ajustes.</b>}</p>
-          </div>
-        </div>
-
+        {!settings.delivery_enabled && <p className="mb-3 border-l-2 border-red-700 bg-red-50 px-3 py-2 text-sm text-red-800">El delivery está desactivado en Ajustes: no se aceptan pedidos nuevos, pero los que ya están en curso se pueden terminar.</p>}
         {loading ? <Loading /> : error ? <ErrorBox text={error} onRetry={reload} /> : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {COLS.map((c) => (
@@ -153,6 +144,6 @@ export default function Delivery() {
           </div>
         )}
       </div>
-    </AppShell>
+    </>
   )
 }

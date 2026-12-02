@@ -1,9 +1,12 @@
 import { Ticket } from '../components/Ticket'
 import { printNode } from '../components/Print'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Banknote, Bike, Printer, CreditCard, Minus, Pencil, Plus, Search, Send, Smartphone, StickyNote, Trash2, X, Landmark, Wallet } from 'lucide-react'
+import { Banknote, Bike, ChevronDown, Printer, Receipt as ReceiptIcon, CreditCard, Minus, Pencil, Plus, Search, Send, Smartphone, StickyNote, Trash2, X, Landmark, Wallet } from 'lucide-react'
 import { AppShell } from '../components/AppShell'
-import { ChannelBadge, ConnectionPill, Empty, ErrorBox, Loading, StatusBadge } from '../components/ui'
+import { ChannelBadge, ConnectionPill, Empty, ErrorBox, Loading, Modal, StatusBadge } from '../components/ui'
+import { BoletaModal } from '../components/BoletaModal'
+import { PaidPanel, placeOf, printTicketOf } from '../components/PaidPanel'
+import { usePaidGroups } from '../hooks/usePaidGroups'
 import { useAuth } from '../auth/AuthProvider'
 import { useMenu } from '../hooks/useMenu'
 import { useOrders } from '../hooks/useOrders'
@@ -13,40 +16,104 @@ import { supabase } from '../lib/supabase'
 import { api, q } from '../lib/api'
 import { errorCode, errorMessage } from '../lib/errors'
 import { imageUrl } from '../lib/image'
-import { beep, orderPlace, tableLabel, uuid } from '../lib/util'
-import { METHOD_LABEL, type CartLine, type MenuProduct, type Order, type PaymentMethod, type TableRow } from '../lib/types'
+import { beep, orderPlace, tableLabel, todayISO, uuid } from '../lib/util'
+import { METHOD_LABEL, type CartLine, type MenuProduct, type Order, type PaidGroup, type PaymentMethod, type Receipt, type TableRow } from '../lib/types'
 
 export default function Pos() {
   const { can } = useAuth()
+  const { fmt } = useSettings()
   const toast = useToast()
   const ord = useOrders({
     onAwaiting: (o) => { beep(2); toast(`Pedido #${o.order_number} del QR por confirmar · ${tableLabel(o.tables)}`, 'info') },
   })
-  const [tab, setTab] = useState<'new' | 'accounts'>(() => (new URLSearchParams(window.location.search).get('tab') === 'cuentas' || !can('orders.create') ? 'accounts' : 'new'))
+  const qs = new URLSearchParams(window.location.search)
   const [editing, setEditing] = useState<Order | null>(null)
+  // Pantallas pequeñas: se alterna entre «Pedido» y «Cuentas». Desde 1280 px las cuentas van siempre a la izquierda.
+  const [mobile, setMobile] = useState<'pedido' | 'cuentas'>(() => (qs.get('vista') || qs.get('tab') || !can('orders.create') ? 'cuentas' : 'pedido'))
+  const [side, setSide] = useState<'abiertas' | 'cobradas'>(qs.get('vista') === 'cobradas' && can('payments.register') ? 'cobradas' : 'abiertas')
+  const [date, setDate] = useState(todayISO())
+  const paid = usePaidGroups(date)
+  const [boletaFor, setBoletaFor] = useState<string | null>(null)
+  const [dialog, setDialog] = useState<string | null>(null)       // cobro recién registrado
+  const [pending, setPending] = useState<string | null>(null)
   const unpaid = ord.orders.filter((o) => o.payment_status === 'unpaid')
+
+  // Tras cobrar: se recarga la lista de hoy y se abre el diálogo con las opciones de ticket y boleta
+  useEffect(() => {
+    if (pending && paid.groups.some((g) => g.group_id === pending)) { setDialog(pending); setPending(null) }
+  }, [pending, paid.groups])
+  const reloadPaid = paid.reload
+  const onPaid = useCallback((groupId: string) => {
+    setPending(groupId)
+    if (date === todayISO()) void reloadPaid(); else setDate(todayISO())
+  }, [date, reloadPaid])
+
+  const dialogGroup = paid.groups.find((g) => g.group_id === dialog) ?? null
+  const boletaGroup = paid.groups.find((g) => g.group_id === boletaFor) ?? null
+  const tab = (on: boolean) => `-mb-px border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${on ? 'border-brand-600 text-slate-900' : 'border-transparent text-slate-600 hover:text-slate-900'}`
 
   return (
     <AppShell right={<ConnectionPill conn={ord.conn} />}>
-      <div className="mx-auto max-w-[1400px] p-3 sm:p-5">
-        <div className="mb-4 flex gap-2">
-          {can('orders.create') && (
-            <button className={`chip ${tab === 'new' ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300 bg-white'}`} onClick={() => setTab('new')}>
-              {editing ? `Editando #${editing.order_number}` : 'Nuevo pedido'}
-            </button>
-          )}
-          <button className={`chip ${tab === 'accounts' ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300 bg-white'}`} onClick={() => setTab('accounts')}>
-            Cuentas {unpaid.length > 0 && <span className="rounded-sm bg-black/15 px-1.5 text-xs">{unpaid.length}</span>}
+      <div className="xl:grid xl:grid-cols-[390px_minmax(0,1fr)]">
+        <div className="flex gap-2 border-b border-slate-200 p-3 xl:hidden">
+          {can('orders.create') && <button className={`chip ${mobile === 'pedido' ? 'chip-on' : ''}`} onClick={() => setMobile('pedido')}>{editing ? `Editando #${editing.order_number}` : 'Nuevo pedido'}</button>}
+          <button className={`chip ${mobile === 'cuentas' ? 'chip-on' : ''}`} onClick={() => setMobile('cuentas')}>
+            Cuentas {unpaid.length + ord.awaiting.length > 0 && <span className="rounded-sm bg-black/15 px-1.5 text-xs">{unpaid.length + ord.awaiting.length}</span>}
           </button>
         </div>
-        {can('orders.create') && ord.awaiting.length > 0 && <AwaitingPanel orders={ord.awaiting} reload={ord.reload} />}
-        {tab === 'new' && can('orders.create')
-          ? <NewOrder orders={ord.orders} editing={editing} onDone={() => { setEditing(null); void ord.reload() }} onCancelEdit={() => setEditing(null)} />
-          : ord.loading ? <Loading /> : ord.error ? <ErrorBox text={ord.error} onRetry={ord.reload} />
-          : <Accounts orders={unpaid} reload={ord.reload} onEdit={(o) => { setEditing(o); setTab('new') }} />}
+
+        {/* IZQUIERDA: todas las cuentas (por cobrar y ya cobradas) */}
+        <aside aria-label="Cuentas" className={`${mobile === 'cuentas' ? 'block' : 'hidden'} border-slate-200 xl:sticky xl:top-[57px] xl:block xl:h-[calc(100vh-57px)] xl:overflow-y-auto xl:border-r`}>
+          <div className="sticky top-0 z-10 flex border-b border-slate-200 bg-paper px-2">
+            <button className={tab(side === 'abiertas')} onClick={() => setSide('abiertas')} aria-pressed={side === 'abiertas'}>
+              Por cobrar {unpaid.length > 0 && <span className="ml-1 rounded-sm bg-slate-200 px-1.5 text-xs">{unpaid.length}</span>}
+            </button>
+            {can('payments.register') && <button className={tab(side === 'cobradas')} onClick={() => setSide('cobradas')} aria-pressed={side === 'cobradas'}>Cobradas</button>}
+          </div>
+          {side === 'abiertas' ? (
+            <>
+              {can('orders.create') && ord.awaiting.length > 0 && <AwaitingPanel orders={ord.awaiting} reload={ord.reload} />}
+              {ord.loading ? <Loading /> : ord.error ? <div className="p-4"><ErrorBox text={ord.error} onRetry={ord.reload} /></div>
+                : <Accounts orders={unpaid} reload={ord.reload} onEdit={(o) => { setEditing(o); setMobile('pedido') }} onPaid={onPaid} />}
+            </>
+          ) : <PaidPanel date={date} setDate={setDate} paid={paid} highlight={dialog} onBoleta={setBoletaFor} />}
+        </aside>
+
+        {/* DERECHA: tomar pedidos */}
+        <section className={`${mobile === 'pedido' ? 'block' : 'hidden'} p-3 sm:p-5 xl:block`}>
+          {can('orders.create')
+            ? <NewOrder orders={ord.orders} editing={editing} onDone={() => { setEditing(null); void ord.reload() }} onCancelEdit={() => setEditing(null)} />
+            : <Empty text="Tu puesto no toma pedidos. Las cuentas están a la izquierda." />}
+        </section>
       </div>
+
+      {/* Después de «Cobrar»: ticket, boleta y cobros por fecha */}
+      {dialogGroup && (
+        <Modal title="Cobro registrado" onClose={() => setDialog(null)}
+          footer={<button className="btn btn-secondary" onClick={() => setDialog(null)}>Listo</button>}>
+          <div className="space-y-4">
+            <div>
+              <div className="text-2xl font-bold">{fmt(dialogGroup.total)}</div>
+              <div className="text-sm text-slate-600">{placeOf(dialogGroup)} · {METHOD_LABEL[dialogGroup.method]} · pedidos {dialogGroup.orders.map((o) => `#${o.order_number}`).join(', ')}</div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <PrintTicketButton group={dialogGroup} receipt={paid.receipts.get(dialogGroup.group_id)} />
+              <button className="btn btn-primary btn-lg" onClick={() => { setBoletaFor(dialogGroup.group_id); setDialog(null) }}>
+                <ReceiptIcon size={18} /> {paid.receipts.get(dialogGroup.group_id) ? 'Ver boleta' : 'Preparar boleta'}
+              </button>
+            </div>
+            <button className="link-u text-sm font-semibold text-brand-700" onClick={() => { setSide('cobradas'); setMobile('cuentas'); setDialog(null) }}>Ver los cobros de otra fecha</button>
+          </div>
+        </Modal>
+      )}
+      {boletaGroup && <BoletaModal key={`${boletaGroup.group_id}:${paid.receipts.get(boletaGroup.group_id)?.status ?? 'none'}`} group={boletaGroup} receipt={paid.receipts.get(boletaGroup.group_id) ?? null} onClose={() => setBoletaFor(null)} onChanged={paid.reload} />}
     </AppShell>
   )
+}
+
+function PrintTicketButton({ group, receipt }: { group: PaidGroup; receipt: Receipt | undefined }) {
+  const { settings } = useSettings()
+  return <button className="btn btn-secondary btn-lg" onClick={() => printTicketOf(settings, group, receipt)}><Printer size={18} /> Imprimir ticket</button>
 }
 
 /* ------------------------------------------------------------------ */
@@ -154,7 +221,7 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
   if (menu.error) return <ErrorBox text={menu.error} onRetry={menu.reload} />
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_400px]">
+    <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
       {/* Carta */}
       <section>
         <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -170,7 +237,7 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
           ))}
         </div>
         {shown.length === 0 ? <Empty text="No hay productos" /> : (
-          <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-2 min-[1500px]:grid-cols-3 min-[1800px]:grid-cols-4">
             {shown.map((p) => {
               const qty = lines.find((l) => l.product.id === p.id)?.quantity
               const img = imageUrl(p.image_path)
@@ -185,7 +252,7 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
                       {p.final_price < p.price && <span className="ml-1 text-xs text-slate-500 line-through">{fmt(p.price)}</span>}
                     </div>
                   </div>
-                  {!p.is_available && <span className="absolute right-2 top-2 badge bg-red-600 text-white">AGOTADO</span>}
+                  {!p.is_available && <span className="mx-3 mb-3 block badge w-fit bg-slate-900 text-white">AGOTADO</span>}
                   {qty && <span className="absolute left-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-600 px-1 text-xs font-bold text-white">{qty}</span>}
                 </button>
               )
@@ -285,7 +352,7 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
 /* ------------------------------------------------------------------ */
 const METHOD_ICON: Record<PaymentMethod, typeof Banknote> = { cash: Banknote, card: CreditCard, wallet: Smartphone, transfer: Landmark, other: Wallet }
 
-function Accounts({ orders, reload, onEdit }: { orders: Order[]; reload: () => Promise<void>; onEdit: (o: Order) => void }) {
+function Accounts({ orders, reload, onEdit, onPaid }: { orders: Order[]; reload: () => Promise<void>; onEdit: (o: Order) => void; onPaid: (groupId: string) => void }) {
   const groups = useMemo(() => {
     // Con mesa: una cuenta por mesa. Sin mesa: cada pedido es su propia cuenta (van al final).
     const m = new Map<string, Order[]>()
@@ -293,15 +360,15 @@ function Accounts({ orders, reload, onEdit }: { orders: Order[]; reload: () => P
     const rank = (g: Order[]) => (g[0].table_id ? g[0].tables?.number ?? 0 : 1_000_000 + g[0].order_number)
     return [...m.values()].sort((a, b) => rank(a) - rank(b))
   }, [orders])
-  if (!groups.length) return <Empty text="No hay cuentas abiertas. Los pedidos sin pagar aparecerán aquí agrupados por mesa (o solos, si son sin mesa)." />
+  if (!groups.length) return <Empty text="No hay cuentas por cobrar. Los pedidos sin pagar aparecen aquí, agrupados por mesa (o solos, si son sin mesa o delivery)." />
   return (
-    <div className="stagger grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {groups.map((g) => <AccountCard key={g[0].table_id ?? `solo:${g[0].id}`} orders={g} reload={reload} onEdit={onEdit} />)}
+    <div className="stagger">
+      {groups.map((g) => <AccountCard key={g[0].table_id ?? `solo:${g[0].id}`} orders={g} reload={reload} onEdit={onEdit} onPaid={onPaid} defaultOpen={groups.length === 1} />)}
     </div>
   )
 }
 
-function AccountCard({ orders, reload, onEdit }: { orders: Order[]; reload: () => Promise<void>; onEdit: (o: Order) => void }) {
+function AccountCard({ orders, reload, onEdit, onPaid, defaultOpen }: { orders: Order[]; reload: () => Promise<void>; onEdit: (o: Order) => void; onPaid: (groupId: string) => void; defaultOpen: boolean }) {
   const { can } = useAuth()
   const { fmt, settings } = useSettings()
   const toast = useToast()
@@ -310,6 +377,7 @@ function AccountCard({ orders, reload, onEdit }: { orders: Order[]; reload: () =
   const [ref, setRef] = useState('')
   const [received, setReceived] = useState('')
   const [busy, setBusy] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
 
   // Pedidos nuevos de la mesa entran seleccionados
   const seen = useRef(new Set(orders.map((o) => o.id)))
@@ -327,12 +395,13 @@ function AccountCard({ orders, reload, onEdit }: { orders: Order[]; reload: () =
     setBusy(true)
     try {
       const r = await api.registerPayment(chosen.map((o) => o.id), method, ref.trim() || undefined)
-      toast(`Cobrado ${fmt(r.total)} (${r.orders} pedido${r.orders > 1 ? 's' : ''}) · ${METHOD_LABEL[method]}. Ticket y boleta: pestaña Comprobantes.`)
+      toast(`Cobrado ${fmt(r.total)} (${r.orders} pedido${r.orders > 1 ? 's' : ''}) · ${METHOD_LABEL[method]}`)
       setReceived(''); setRef('')
       await reload()
+      onPaid(r.group_id)
     } catch (e) { toast(errorMessage(e), 'error'); void reload() }
     finally { setBusy(false) }
-  }, [chosen, method, ref, fmt, toast, reload])
+  }, [chosen, method, ref, fmt, toast, reload, onPaid])
 
   async function cancel(o: Order) {
     const reason = window.prompt(`¿Cancelar el pedido #${o.order_number}? Motivo (opcional):`)
@@ -342,15 +411,22 @@ function AccountCard({ orders, reload, onEdit }: { orders: Order[]; reload: () =
   }
 
   return (
-    <div className="card flex flex-col">
-      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-        <h3 className="text-lg font-bold">{orders[0].order_kind === 'delivery' ? `${orderPlace(orders[0])} · #${orders[0].order_number}` : orders[0].table_id ? tableLabel(orders[0].tables) : `Sin mesa · #${orders[0].order_number}`}</h3>
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-slate-600">{orders.length} pedido{orders.length > 1 ? 's' : ''}</span>
-          <button className="btn btn-secondary btn-sm" onClick={() => printNode(<Ticket settings={settings} orders={chosen.length ? chosen : orders} kind="precuenta" />)}><Printer size={13} /> Pre-cuenta</button>
-        </div>
+    <div className="border-b border-slate-200">
+      <button className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-slate-50" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        <span className="min-w-0">
+          <span className="block truncate text-base font-bold">{orders[0].order_kind === 'delivery' ? `${orderPlace(orders[0])} · #${orders[0].order_number}` : orders[0].table_id ? tableLabel(orders[0].tables) : `Sin mesa · #${orders[0].order_number}`}</span>
+          <span className="text-xs text-slate-600">{orders.length} pedido{orders.length > 1 ? 's' : ''} · {orders.map((o) => `#${o.order_number}`).join(', ')}</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="text-base font-bold">{fmt(orders.reduce((t, o) => t + o.total, 0))}</span>
+          <ChevronDown size={18} className={`text-slate-500 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+        </span>
+      </button>
+      {open && (<>
+      <div className="flex justify-end px-4 pb-2">
+        <button className="btn btn-secondary btn-sm" onClick={() => printNode(<Ticket settings={settings} orders={chosen.length ? chosen : orders} kind="precuenta" />)}><Printer size={13} /> Pre-cuenta</button>
       </div>
-      <ul className="flex-1 divide-y divide-slate-100">
+      <ul className="divide-y divide-slate-100 border-t border-slate-100">
         {orders.map((o) => (
           <li key={o.id} className="px-4 py-3">
             <div className="flex items-center gap-2">
@@ -386,6 +462,7 @@ function AccountCard({ orders, reload, onEdit }: { orders: Order[]; reload: () =
           </button>
         </div>
       )}
+      </>)}
     </div>
   )
 }
@@ -408,13 +485,13 @@ function AwaitingPanel({ orders, reload }: { orders: Order[]; reload: () => void
     finally { setBusy((b) => { const n = new Set(b); n.delete(o.id); return n }) }
   }
   return (
-    <section className="card mb-4 border-amber-300/70 p-4" aria-label="Pedidos del QR por confirmar">
+    <section className="border-b border-amber-300 bg-amber-50 p-4" aria-label="Pedidos del QR por confirmar">
       <h2 className="flex items-center gap-2 text-base font-semibold">
         <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-60" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-amber-500" /></span>
         Por confirmar ({orders.length})
       </h2>
       <p className="text-xs text-slate-600">Pedidos hechos desde el celular de un cliente. Confirma solo si hay alguien en esa mesa: recién ahí llegan a cocina.</p>
-      <ul className="stagger mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="stagger mt-3 grid gap-3">
         {orders.map((o) => (
           <li key={o.id} className="rounded-lg border border-slate-200/80 bg-panel p-3">
             <div className="flex items-start justify-between gap-2">

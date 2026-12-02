@@ -35,7 +35,7 @@ Si ves «Falta publicar la función staff-admin», no se ha desplegado o el nomb
 - En el login hay una casilla **«Mantener la sesión en este equipo»**: guarda la sesión aunque cierres el navegador. Úsala solo en equipos dedicados a un único puesto (p. ej. la tableta de cocina): con ella marcada, dos personas en el mismo navegador sí se pisarían.
 
 ## Pedidos con mesa y sin mesa
-En **Caja → Nuevo pedido** elige **Con mesa** (y la mesa) o **Sin mesa** (para llevar / mostrador). Los pedidos sin mesa aparecen en **Cuentas** como cuentas individuales («Sin mesa · #N») y se cobran por separado. Requiere la migración `20260103000000_notable_roles.sql`.
+En **Caja → Nuevo pedido** elige **Con mesa** (y la mesa) o **Sin mesa** (para llevar / mostrador). Los pedidos sin mesa aparecen en las **cuentas** de la izquierda como cuentas individuales («Sin mesa · #N») y se cobran por separado. Requiere la migración `20260103000000_notable_roles.sql`.
 
 ## Marca
 El nombre del software (**RestoPOS**, íconos, favicon y pantalla de acceso) es fijo. El **nombre del local** que sale en el ticket se cambia en **Ajustes**.

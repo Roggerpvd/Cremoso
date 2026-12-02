@@ -7,12 +7,8 @@ import { isConfigured } from './lib/config'
 import Login from './pages/Login'
 import Pos from './pages/Pos'
 import Kitchen from './pages/Kitchen'
-import Delivery from './pages/Delivery'
-import Receipts from './pages/Receipts'
 import { PrintHost } from './components/Print'
-import Tracking from './pages/Tracking'
-import MenuAdmin from './pages/Menu'
-import Tables from './pages/Tables'
+import Carta from './pages/Carta'
 import Reports from './pages/Reports'
 import Users from './pages/Users'
 import SettingsPage from './pages/SettingsPage'
@@ -43,12 +39,13 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
             <Route path="/caja" element={guard(['orders.create', 'payments.register'], <Pos />)} />
-            <Route path="/comprobantes" element={guard(['payments.register'], <Receipts />)} />
             <Route path="/cocina" element={guard(['orders.view'], <Kitchen />)} />
-            <Route path="/delivery" element={guard(['orders.view'], <Delivery />)} />
-            <Route path="/seguimiento" element={guard(['orders.view'], <Tracking />)} />
-            <Route path="/carta" element={guard(['menu.manage'], <MenuAdmin />)} />
-            <Route path="/mesas" element={guard(['tables.manage'], <Tables />)} />
+            <Route path="/carta" element={guard(['menu.manage', 'tables.manage'], <Carta />)} />
+            {/* Direcciones anteriores: ahora son vistas de una sola pantalla */}
+            <Route path="/comprobantes" element={<Navigate to="/caja?vista=cobradas" replace />} />
+            <Route path="/delivery" element={<Navigate to="/cocina?vista=delivery" replace />} />
+            <Route path="/seguimiento" element={<Navigate to="/cocina?vista=seguimiento" replace />} />
+            <Route path="/mesas" element={<Navigate to="/carta?vista=mesas" replace />} />
             <Route path="/reportes" element={guard(['reports.view'], <Reports />)} />
             <Route path="/usuarios" element={guard(['users.manage'], <Users />)} />
             <Route path="/ajustes" element={guard(['settings.manage'], <SettingsPage />)} />

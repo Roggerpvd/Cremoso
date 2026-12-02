@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { QRCodeCanvas, QRCodeSVG } from 'qrcode.react'
 import { AlertTriangle, Copy, Download, Pencil, Plus, Printer, RefreshCw } from 'lucide-react'
-import { AppShell } from '../components/AppShell'
 import { Empty, ErrorBox, Field, Loading, Modal, Toggle } from '../components/ui'
 import { useToast } from '../components/Toast'
 import { qrBaseUrl, useSettings } from '../lib/settings'
@@ -11,7 +10,7 @@ import { errorMessage } from '../lib/errors'
 import { copyText } from '../lib/util'
 import type { TableRow } from '../lib/types'
 
-export default function Tables() {
+export function TablesBoard() {
   const toast = useToast()
   const { settings } = useSettings()
   const [tables, setTables] = useState<TableRow[]>([])
@@ -55,10 +54,10 @@ export default function Tables() {
 
   return (
     <>
-      <AppShell>
+      <div>
         <div className="mx-auto max-w-6xl space-y-4 p-3 sm:p-5">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="page-title">Mesas y códigos QR</h1>
+            <h2 className="col-title">Mesas y códigos QR</h2>
             <div className="ml-auto flex gap-2">
               <button className="btn btn-secondary" disabled={!tables.length} onClick={() => setPrinting(tables.filter((t) => t.is_active))}><Printer size={16} /> Imprimir todos</button>
               <button className="btn btn-primary" onClick={() => setEdit({ number: (tables.at(-1)?.number ?? 0) + 1, capacity: 4, is_active: true })}><Plus size={16} /> Nueva mesa</button>
@@ -124,7 +123,7 @@ export default function Tables() {
             </div>
           </Modal>
         )}
-      </AppShell>
+      </div>
       <PrintSheet tables={printing} name={settings.name} urlOf={urlOf} />
     </>
   )

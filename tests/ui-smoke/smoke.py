@@ -71,6 +71,7 @@ def handler(route, request):
         fn = path.split('/rpc/')[1].split('?')[0]; calls.append((fn, body))
         if fn == 'open_table_session': return ok(dict(number=5, name=None, restaurant='Cremoso Test', currency='S/', qr_enabled=True, session_id='sess-1', requires_confirmation=True))
         if fn == 'get_public_info': return ok(dict(restaurant='Cremoso Test', currency='S/', delivery_enabled=True, delivery_whatsapp=STATE.get('wa'), delivery_fee=3, delivery_min_order=0))
+        if fn == 'register_payment': return ok(dict(group_id='g-big', total=40, orders=1))
         if fn == 'create_delivery_order': return ok(dict(order_id='o20', order_number=22, status='pending', total=23, delivery_fee=3, duplicate=False))
         if fn == 'dispatch_delivery': return ok(dict(order_id=body['p_order_id'], dispatched=True))
         if fn == 'undo_dispatch_delivery': return ok(dict(order_id=body['p_order_id'], dispatched=False))
@@ -110,7 +111,7 @@ AXE_SEEN, AXE_REPORT = set(), []
 
 def axe_audit(page):
     """Mide el contraste de colores de la pantalla actual con axe-core (solo si AXE=1)."""
-    path = page.url.split('127.0.0.1:')[-1].split('/', 1)[-1].split('?')[0]
+    path = page.url.split('127.0.0.1:')[-1].split('/', 1)[-1]
     key = '/' + path
     if key in AXE_SEEN: return
     AXE_SEEN.add(key)
@@ -201,7 +202,7 @@ try:
         page.fill('#user', 'admin'); page.fill('#pw', 'secreto123')
         page.locator('button:has-text("Ingresar")').click()
         page.wait_for_url('**/caja', timeout=10000)
-        page.wait_for_selector('text=Nuevo pedido', timeout=10000)
+        page.wait_for_selector('aside[aria-label="Cuentas"]', timeout=10000)
         check(page.locator('text=Hamburguesa').count() > 0, 'Caja: muestra la carta para tomar pedidos')
         check(page.locator('link[rel=manifest]').count() == 1, 'Personal: las pantallas internas sí declaran el manifest (instalable)')
         check(page.locator('text=Por confirmar (1)').count() > 0, 'Caja: muestra el pedido del QR por confirmar')
@@ -209,17 +210,17 @@ try:
         page.locator('li:has-text("#14") button:has-text("Aceptar")').click(); time.sleep(0.6)
         check(any(f == 'confirm_qr_order' and b['p_order_id'] == 'o3' for f, b in calls), 'Caja: "Aceptar" llama a confirm_qr_order')
         page.locator('button:has-text("Hamburguesa")').first.click()
-        page.locator('button:has-text("5")').first.click()
+        page.locator('button:text-is("5")').first.click()
         check(page.locator('button:has-text("Enviar a cocina")').is_enabled(), 'Caja: con mesa y producto se habilita "Enviar a cocina"')
         # pedido SIN MESA: no exige elegir mesa y envía table_id nulo
-        page.locator('button:has-text("Sin mesa")').click()
+        page.locator('button.chip:has-text("Sin mesa")').click()
         check(page.locator('button:has-text("Enviar a cocina")').is_enabled(), 'Caja: "Sin mesa" permite enviar el pedido sin elegir mesa')
         page.locator('button:has-text("Enviar a cocina")').click()
         time.sleep(0.6)
         check(any(f == 'create_staff_order' and b['p_table_id'] is None for f, b in calls), 'Caja: pedido sin mesa llama a create_staff_order con p_table_id nulo')
         # DELIVERY desde Caja: datos de entrega + envío
         page.locator('button:has-text("Hamburguesa")').first.click()
-        page.locator('button:has-text("Delivery")').first.click()
+        page.locator('button.chip:has-text("Delivery")').first.click()
         check(page.locator('#dl-name').count() == 1 and page.locator('text=Envío').count() > 0, 'Caja: el modo Delivery muestra los datos de entrega y el envío')
         n_calls = len(calls)
         page.locator('button:has-text("Enviar delivery a cocina")').click(); time.sleep(0.4)
@@ -229,10 +230,23 @@ try:
         page.locator('button:has-text("Enviar delivery a cocina")').click(); time.sleep(0.7)
         dd = [b for f, b in calls if f == 'create_delivery_order']
         check(bool(dd) and dd[-1]['p_name'] == 'María Pérez' and dd[-1]['p_address'] == 'Av. Los Pinos 123, Ilo' and dd[-1]['p_fee'] is None and dd[-1]['p_change_for'] == 50, 'Caja: el delivery llama a create_delivery_order con cliente, dirección, "paga con" y el envío por defecto')
-        page.locator('button:has-text("Cuentas")').first.click()
-        page.wait_for_selector('text=Mesa 5', timeout=5000)
-        check(page.locator('text=Delivery · María Pérez').count() > 0, 'Caja: el delivery aparece en Cuentas como cuenta individual con el nombre del cliente')
-        check(page.locator('button:has-text("Cobrar")').count() > 0, 'Caja: la cuenta de la mesa 5 muestra el cobro')
+        # CAJA UNIFICADA: las cuentas están siempre a la izquierda (sin cambiar de pestaña)
+        page.wait_for_selector('aside[aria-label="Cuentas"] >> text=Mesa 5', timeout=5000)
+        check(page.locator('aside[aria-label="Cuentas"] >> text=Delivery · María Pérez').count() > 0, 'Caja: el delivery aparece en las cuentas (izquierda) con el nombre del cliente')
+        check(page.evaluate("(() => { const a = document.querySelector('aside[aria-label=\"Cuentas\"]'); const m = document.querySelector('aside[aria-label=\"Cuentas\"] + section'); return a.getBoundingClientRect().right <= m.getBoundingClientRect().left + 1 && a.getBoundingClientRect().left < 5 })()"), 'Caja: las cuentas quedan pegadas a la izquierda de todo, antes de la zona de pedidos')
+        page.locator('aside[aria-label="Cuentas"] button[aria-expanded]:has-text("Mesa 5")').first.click()
+        check(page.locator('aside[aria-label="Cuentas"] button:has-text("Cobrar S/")').count() > 0, 'Caja: al abrir la cuenta de la mesa 5 aparece «Cobrar»')
+        if os.environ.get('SHOTS'): page.screenshot(path='/tmp/shot_caja_unificada.png')
+        page.locator('aside[aria-label="Cuentas"] button:has-text("Cobrar S/")').first.click(); time.sleep(0.9)
+        check(any(f == 'register_payment' for f, b in calls), 'Caja: «Cobrar» llama a register_payment')
+        page.wait_for_selector('text=Cobro registrado', timeout=6000)
+        check(page.locator('button:has-text("Imprimir ticket")').count() == 1 and page.locator('button:has-text("Preparar boleta")').count() == 1, 'Caja: tras cobrar aparecen las opciones de ticket y de boleta')
+        check(page.locator('button:has-text("Ver los cobros de otra fecha")').count() == 1, 'Caja: tras cobrar se puede ir a elegir otra fecha')
+        if os.environ.get('SHOTS'): page.screenshot(path='/tmp/shot_caja_cobrado.png')
+        page.locator('button:has-text("Imprimir ticket")').click()
+        page.wait_for_selector('#print-root .ticket', state='attached', timeout=5000)
+        check(True, 'Caja: «Imprimir ticket» desde el diálogo imprime el ticket del cobro')
+        page.locator('button:has-text("Listo")').click(); time.sleep(0.4)
 
         page.goto(f'http://127.0.0.1:{PORT}/cocina')
         page.wait_for_selector('text=#12', timeout=10000)
@@ -261,7 +275,7 @@ try:
 
         # ---- Ticket y boleta ----
         page.goto(f'http://127.0.0.1:{PORT}/comprobantes')
-        page.wait_for_selector('text=Parrilla', timeout=1) if False else page.wait_for_selector('text=pedidos #13', timeout=10000)
+        page.wait_for_selector('li:has-text("#13")', timeout=10000)
         page.locator('li:has-text("#13") button:has-text("Ticket")').click()
         page.wait_for_selector('#print-root .ticket', state='attached', timeout=5000)
         t = page.locator('#print-root .ticket').inner_text()
@@ -273,7 +287,7 @@ try:
         check(True, 'Ticket: dispara la impresión')
         # Pantalla DELIVERY: despachar y entregar
         page.goto(f'http://127.0.0.1:{PORT}/delivery'); page.wait_for_selector('text=Listos para salir', timeout=8000)
-        check(page.locator('a[aria-label="Delivery"]').count() == 1, 'Delivery: aparece en el menú')
+        check(page.locator('nav[aria-label="Vistas de pedidos"] button:has-text("Delivery")').count() == 1 and page.locator('nav[aria-label="Pantallas"] a[aria-label="Delivery"]').count() == 0, 'Delivery: es una vista dentro de Cocina (no una pantalla aparte)')
         check(page.locator('section[aria-label="Listos para salir"] >> text=María Pérez').count() == 1 and page.locator('section[aria-label="En camino"] >> text=Luis Ramos').count() == 1, 'Delivery: cada pedido está en su columna (listo / en camino)')
         check(page.locator('a[href="tel:987654321"]').count() >= 1 and page.locator('a[href="https://wa.me/51987654321"]').count() >= 1 and page.locator('a[href*="google.com/maps/search"]').count() >= 1, 'Delivery: llamar, WhatsApp y mapa del cliente')
         check(page.locator('text=Paga con S/ 50.00').count() >= 1, 'Delivery: muestra con cuánto paga y el vuelto')
@@ -346,8 +360,8 @@ try:
 
         # pre-cuenta desde caja
         page.goto(f'http://127.0.0.1:{PORT}/caja')
-        page.wait_for_selector('text=Nuevo pedido', timeout=10000)
-        page.locator('button:has-text("Cuentas")').first.click()
+        page.wait_for_selector('aside[aria-label="Cuentas"]', timeout=10000)
+        page.locator('aside[aria-label="Cuentas"] button[aria-expanded]:has-text("Mesa 5")').first.click()
         page.wait_for_selector('button:has-text("Pre-cuenta")', timeout=5000)
         page.locator('button:has-text("Pre-cuenta")').first.click()
         page.wait_for_selector('#print-root .ticket', state='attached', timeout=5000)
@@ -371,7 +385,7 @@ try:
         check(any(f == 'admin_save_role' and b['p_label'] == 'Barista' and 'orders.create' in b['p_permissions'] for f, b in calls), 'Personal: crear puesto llama a admin_save_role con sus permisos')
         if os.environ.get('SHOTS'):
             page.goto(f'http://127.0.0.1:{PORT}/usuarios'); page.wait_for_selector('text=Crear usuario'); time.sleep(0.6); page.screenshot(path='/tmp/shot_users.png', full_page=True)
-            page.goto(f'http://127.0.0.1:{PORT}/caja'); page.wait_for_selector('text=Nuevo pedido'); time.sleep(0.6); page.screenshot(path='/tmp/shot_caja.png', full_page=True)
+            page.goto(f'http://127.0.0.1:{PORT}/caja'); page.wait_for_selector('aside[aria-label="Cuentas"]'); time.sleep(0.6); page.screenshot(path='/tmp/shot_caja.png', full_page=True)
             page.evaluate("localStorage.clear(); sessionStorage.clear()"); page.goto(f'http://127.0.0.1:{PORT}/login'); page.wait_for_selector('#user'); time.sleep(0.6); page.screenshot(path='/tmp/shot_login.png')
             page.set_viewport_size({'width': 390, 'height': 844}); time.sleep(0.9); page.screenshot(path='/tmp/shot_login_movil.png'); page.set_viewport_size({'width': 1366, 'height': 800})
         check(not js_errors, 'Sin errores de JavaScript en ninguna pantalla' + (f' -> {js_errors[:3]}' if js_errors else ''))

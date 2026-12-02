@@ -5,14 +5,14 @@ El delivery usa **la misma cocina, las mismas cuentas y los mismos comprobantes*
 
 1. **Toma del pedido (Caja).** El cliente llama o escribe por WhatsApp. En *Caja → Nuevo pedido* elige **Delivery** y llena cliente, teléfono, dirección, referencia, costo de envío (se propone el de Ajustes) y, si paga en efectivo, **«paga con»** (el sistema calcula el vuelto que debe llevar el repartidor). Envía a cocina.
 2. **Cocina** lo prepara como siempre. En su pantalla el pedido sale como «Delivery · nombre»; cuando está listo dice **«Listo para despacho»** (cocina no lo entrega: no tiene el permiso `orders.delivery`).
-3. **Despacho (pantalla Delivery).** En *Listos para salir* se escribe el nombre del repartidor y se pulsa **«Salió a entregar»**. El pedido pasa a *En camino* con la hora de salida. Desde la tarjeta se puede **llamar**, abrir **WhatsApp** del cliente y ver la dirección en **el mapa**.
+3. **Despacho (Cocina → vista Delivery).** En *Listos para salir* se escribe el nombre del repartidor y se pulsa **«Salió a entregar»**. El pedido pasa a *En camino* con la hora de salida. Desde la tarjeta se puede **llamar**, abrir **WhatsApp** del cliente y ver la dirección en **el mapa**.
 4. **Entrega.** Al llegar, **«Marcar como entregado»**. Si se marcó por error, el botón con la flecha deshace la salida.
-5. **Cobro.** Se cobra en *Caja → Cuentas* (el botón «Cobrar en Caja» de la tarjeta te lleva allí). El delivery aparece como una cuenta individual con el nombre del cliente. El envío forma parte del total y de la **boleta** (línea «Servicio de delivery»).
+5. **Cobro.** Se cobra en *Caja*, en las cuentas de la izquierda (el botón «Cobrar en Caja» de la tarjeta te lleva allí). El delivery aparece como una cuenta individual con el nombre del cliente. El envío forma parte del total y de la **boleta** (línea «Servicio de delivery»).
 
 ## Ajustes (Ajustes → Delivery)
 - **Aceptar pedidos a domicilio:** enciende o apaga el modo Delivery en Caja.
 - **Costo de envío por defecto** y **pedido mínimo** (0 = sin mínimo; se compara con el consumo, sin contar el envío).
-- **WhatsApp del local:** con este número, la carta pública (el QR «solo ver» de *Mesas y QR*, dirección `/menu`) permite al cliente **armar su pedido y enviarlo por WhatsApp**, ya con productos, nombre y dirección. **No entra solo al sistema**: tú lo ves en el chat, confirmas el total y el pago con el cliente, y lo registras en Caja. Así no se puede llenar el sistema de pedidos falsos.
+- **WhatsApp del local:** con este número, la carta pública (el QR «solo ver» de *Carta → Mesas y QR*, dirección `/menu`) permite al cliente **armar su pedido y enviarlo por WhatsApp**, ya con productos, nombre y dirección. **No entra solo al sistema**: tú lo ves en el chat, confirmas el total y el pago con el cliente, y lo registras en Caja. Así no se puede llenar el sistema de pedidos falsos.
 
 ## Puestos y permisos
 - Permiso nuevo **`orders.delivery`**: despachar y marcar entregado. Lo tienen **Administrador** y **Caja**.

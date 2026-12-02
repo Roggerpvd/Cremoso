@@ -6,7 +6,7 @@
 Es el mismo principio de los videos donde alguien pega un atajo en el chat y el navegador llena la boleta: **un agente que usa tu navegador ya autenticado**, no una conexión directa a SUNAT.
 
 1. Tú inicias sesión en SUNAT (Clave SOL, captcha, etc.) en Chrome.
-2. En RestoPOS, **Comprobantes → Boleta → Copiar para el agente**.
+2. En RestoPOS, **Caja → Cobradas → Boleta → Copiar para el agente** (o desde el diálogo que aparece al cobrar).
 3. Pegas el bloque en el panel de Claude en Chrome. El agente **te pide permiso** para abrir `https://e-menu.sunat.gob.pe/cl-ti-itmenu/MenuInternet.htm?pestana=*&agrupacion=*`, verifica el RUC, llena el formulario y se detiene.
 4. **Tú revisas y presionas Emitir**, e imprimes la boleta con el botón del propio portal.
 5. Pegas en RestoPOS la línea `BOLETA_EMITIDA: B001-123` (o la serie-número) y se registra como emitida.

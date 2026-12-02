@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { BarChart3, Bike, BookOpen, ChefHat, ListChecks, LogOut, QrCode, ReceiptText, Settings, ShoppingCart, Users } from 'lucide-react'
+import { BarChart3, BookOpen, ChefHat, LogOut, Settings, ShoppingCart, Users } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
 import { useSettings } from '../lib/settings'
 import { APP_NAME } from '../lib/brand'
@@ -9,12 +9,8 @@ import { Wordmark } from './ui'
 
 const NAV = [
   { to: '/caja', label: 'Caja', icon: ShoppingCart, perms: ['orders.create', 'payments.register'] },
-  { to: '/comprobantes', label: 'Comprobantes', icon: ReceiptText, perms: ['payments.register'] },
   { to: '/cocina', label: 'Cocina', icon: ChefHat, perms: ['orders.view'] },
-  { to: '/delivery', label: 'Delivery', icon: Bike, perms: ['orders.view'] },
-  { to: '/seguimiento', label: 'Seguimiento', icon: ListChecks, perms: ['orders.view'] },
-  { to: '/carta', label: 'Carta', icon: BookOpen, perms: ['menu.manage'] },
-  { to: '/mesas', label: 'Mesas y QR', icon: QrCode, perms: ['tables.manage'] },
+  { to: '/carta', label: 'Carta', icon: BookOpen, perms: ['menu.manage', 'tables.manage'] },
   { to: '/reportes', label: 'Reportes', icon: BarChart3, perms: ['reports.view'] },
   { to: '/usuarios', label: 'Personal', icon: Users, perms: ['users.manage'] },
   { to: '/ajustes', label: 'Ajustes', icon: Settings, perms: ['settings.manage'] },
@@ -66,7 +62,7 @@ export function AppShell({ children, dark = false, plain = false, right }: { chi
                 className={({ isActive }) =>
                   `relative flex items-center gap-2 whitespace-nowrap px-3 py-4 text-sm font-medium transition-colors duration-150 ${
                     isActive ? 'text-slate-900' : (dark ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900')}`}>
-                {({ isActive }) => (<><Icon size={18} /><span className={isActive ? '' : 'hidden 2xl:inline'}>{label}</span></>)}
+                {({ isActive }) => (<><Icon size={18} /><span className={isActive ? '' : 'hidden xl:inline'}>{label}</span></>)}
               </NavLink>
             ))}
             {/* el subrayado azul se desliza hasta la pantalla activa */}
