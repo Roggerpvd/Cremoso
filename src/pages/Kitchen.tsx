@@ -44,7 +44,7 @@ function KitchenBoard({ ord }: { ord: Orders }) {
 
   const cols = useMemo(() => {
     const recent = now - 60 * 60000
-    const by = (s: OrderStatus) => orders.filter((o) => o.status === s && (s !== 'delivered' || (o.delivered_at && new Date(o.delivered_at).getTime() > recent)))
+    const by = (s: OrderStatus) => orders.filter((o) => o.order_kind !== 'delivery' && o.status === s && (s !== 'delivered' || (o.delivered_at && new Date(o.delivered_at).getTime() > recent)))
     return Object.fromEntries(COLUMNS.map((c) => [c.status, by(c.status)])) as Record<OrderStatus, Order[]>
   }, [orders, now])
 
@@ -154,7 +154,7 @@ export default function Kitchen() {
   const ord = useOrders({ onNew, onCancelled })
 
   const counts: Record<View, number> = {
-    cocina: ord.orders.filter((o) => o.status === 'pending' || o.status === 'preparing').length,
+    cocina: ord.orders.filter((o) => o.order_kind !== 'delivery' && (o.status === 'pending' || o.status === 'preparing')).length,
     delivery: ord.orders.filter((o) => o.order_kind === 'delivery' && o.status !== 'delivered').length,
     seguimiento: ord.orders.filter((o) => o.status !== 'delivered').length,
   }

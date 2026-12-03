@@ -1,7 +1,7 @@
 import { Ticket } from '../components/Ticket'
 import { printNode } from '../components/Print'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Banknote, Bike, ChevronDown, Printer, Receipt as ReceiptIcon, CreditCard, Minus, Pencil, Plus, Search, Send, Smartphone, StickyNote, Trash2, X, Landmark, Wallet } from 'lucide-react'
+import { Banknote, Bike, ChevronDown, Printer, Receipt as ReceiptIcon, CreditCard, Minus, Pencil, Plus, Search, Send, Smartphone, StickyNote, Trash2, X, Landmark, Wallet, Phone, MessageCircle, Truck, Check } from 'lucide-react'
 import { AppShell } from '../components/AppShell'
 import { ChannelBadge, ConnectionPill, Empty, ErrorBox, Loading, Modal, StatusBadge } from '../components/ui'
 import { BoletaModal } from '../components/BoletaModal'
@@ -72,6 +72,7 @@ export default function Pos() {
           </div>
           {side === 'abiertas' ? (
             <>
+              <DeliveryManagement orders={ord.orders} reload={ord.reload} />
               {can('orders.create') && ord.awaiting.length > 0 && <AwaitingPanel orders={ord.awaiting} reload={ord.reload} />}
               {ord.loading ? <Loading /> : ord.error ? <div className="p-4"><ErrorBox text={ord.error} onRetry={ord.reload} /></div>
                 : <Accounts orders={unpaid} reload={ord.reload} onEdit={(o) => { setEditing(o); setMobile('pedido') }} onPaid={onPaid} />}
@@ -364,6 +365,43 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
 }
 
 /* ------------------------------------------------------------------ */
+function DeliveryManagement({ orders, reload }: { orders: Order[]; reload: () => Promise<void> }) {
+  const { can } = useAuth()
+  const toast = useToast()
+  const [drivers, setDrivers] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState<Set<string>>(new Set())
+  const active = orders.filter((o) => o.order_kind === 'delivery' && o.status === 'ready')
+  if (!active.length) return null
+
+  async function act(o: Order) {
+    setBusy((s) => new Set(s).add(o.id))
+    try {
+      if (!o.dispatched_at) {
+        await api.dispatchDelivery(o.id, (drivers[o.id] ?? o.driver_name ?? '').trim())
+        toast(`Pedido #${o.order_number} marcado como enviado`)
+      } else {
+        await api.setOrderStatus(o.id, 'delivered')
+        toast(`Pedido #${o.order_number} marcado como entregado`)
+      }
+      await reload()
+    } catch (e) { toast(errorMessage(e), 'error') }
+    finally { setBusy((s) => { const n = new Set(s); n.delete(o.id); return n }) }
+  }
+
+  return <section className="border-b border-slate-200 bg-sky-50 p-3">
+    <h2 className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900"><Truck size={17} /> Delivery · salida y entrega ({active.length})</h2>
+    <div className="space-y-3">{active.map((o) => {
+      const phone = (o.delivery_phone ?? '').replace(/\D/g, '')
+      const wa = `https://wa.me/${phone.startsWith('51') ? phone : `51${phone}`}`
+      return <article key={o.id} className="rounded-lg border border-sky-200 bg-white p-3">
+        <div className="flex items-start justify-between gap-2"><div><div className="font-bold">#{o.order_number} · {o.delivery_name}</div><p className="text-xs text-slate-600">{o.delivery_address}</p></div><div className="text-right text-sm font-bold">{new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(o.total))}</div></div>
+        <div className="mt-2 grid grid-cols-2 gap-2"><a className="btn btn-secondary btn-sm" href={`tel:${o.delivery_phone}`}><Phone size={14} /> Llamar</a><a className="btn btn-secondary btn-sm" href={wa} target="_blank" rel="noreferrer"><MessageCircle size={14} /> WhatsApp</a></div>
+        {!o.dispatched_at ? <div className="mt-2 space-y-2"><div><label className="label" htmlFor={`driver-${o.id}`}>Nombre del delivery / repartidor</label><input id={`driver-${o.id}`} className="input" maxLength={60} placeholder="Nombre del repartidor" value={drivers[o.id] ?? o.driver_name ?? ''} onChange={(e) => setDrivers((d) => ({ ...d, [o.id]: e.target.value }))} /></div>{can('orders.delivery') && <button className="btn btn-primary w-full" disabled={busy.has(o.id)} onClick={() => act(o)}><Truck size={16} /> Marcar como enviado</button>}</div> : <div className="mt-2 space-y-2"><p className="text-sm font-medium text-sky-900">En camino{o.driver_name ? ` con ${o.driver_name}` : ''} · salió {new Date(o.dispatched_at).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}</p>{can('orders.delivery') && <button className="btn btn-primary w-full" disabled={busy.has(o.id)} onClick={() => act(o)}><Check size={16} /> Entregado</button>}</div>}
+      </article>
+    })}</div>
+  </section>
+}
+
 const METHOD_ICON: Record<PaymentMethod, typeof Banknote> = { cash: Banknote, card: CreditCard, wallet: Smartphone, transfer: Landmark, other: Wallet }
 
 function Accounts({ orders, reload, onEdit, onPaid }: { orders: Order[]; reload: () => Promise<void>; onEdit: (o: Order) => void; onPaid: (groupId: string) => void }) {
