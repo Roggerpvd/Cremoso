@@ -91,7 +91,7 @@ export function Ticket({ settings: s, orders, kind, payment, boletaRef }: {
       <img
         src="/images/brand/logogris.png"
         alt="Logo"
-        style={{ display: 'block', width: '48mm', margin: '0 auto 2px' }}
+        style={{ display: 'block', width: '25mm', margin: '0 auto 2px' }}
       />
       <div className="c">¿Necesitas un sistema personalizado para tu negocio?</div>
       <div className="c"><b>Contáctanos: 930 561 385</b></div>
