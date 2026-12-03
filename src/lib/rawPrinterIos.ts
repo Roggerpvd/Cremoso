@@ -1,8 +1,10 @@
 import { APP_NAME } from './brand'
 import { METHOD_LABEL, type PaidGroup, type Receipt, type RestaurantSettings } from './types'
 import { money, orderPlace, phonePretty, uuid } from './util'
+import { physixLogoEscPos } from './physixLogo'
 
 const CHANNEL = { internal: 'Caja/Salón', qr: 'QR' } as const
+const LOGO_MARKER = '@@LOGO@@' // se reemplaza por el logo (imagen raster) al armar el payload ESC/POS
 const PAPER_COLS = 48 // Fuente A: 48 caracteres aprox. en 80 mm / 72 mm imprimibles
 
 export function isIosDevice(): boolean {
@@ -24,7 +26,11 @@ function buildEscPosPayload(ticketText: string): Uint8Array {
   const encoder = new TextEncoder()
   // Elimina cualquier salto/espacio accidental antes del primer dato del comprobante.
   const cleanTicket = ticketText.replace(/\r\n/g, '\n').replace(/^\s+/, '')
-  const text = encoder.encode(cleanTicket)
+  // El texto se parte en el marcador del logo: texto antes + imagen + texto después.
+  const [before, after = ''] = cleanTicket.split(`${LOGO_MARKER}\n`)
+  const textBefore = encoder.encode(before)
+  const logo = cleanTicket.includes(LOGO_MARKER) ? physixLogoEscPos() : new Uint8Array(0)
+  const textAfter = encoder.encode(after)
   // ESC @: inicializar; ESC 3 0: espaciado mínimo entre líneas para evitar
   // que una configuración de interlineado amplia añada altura innecesaria.
   // ESC a 0: alineación izquierda inicial; después se imprimen los datos sin avance previo.
@@ -36,11 +42,10 @@ function buildEscPosPayload(ticketText: string): Uint8Array {
   // Solo avance final para separar el contenido del corte; no se añade feed al inicio.
   const feed = new Uint8Array([0x0a, 0x0a])
   const cut = new Uint8Array([0x1d, 0x56, 0x00])
-  const payload = new Uint8Array(commands.length + text.length + feed.length + cut.length)
-  payload.set(commands, 0)
-  payload.set(text, commands.length)
-  payload.set(feed, commands.length + text.length)
-  payload.set(cut, commands.length + text.length + feed.length)
+  const parts = [commands, textBefore, logo, textAfter, feed, cut]
+  const payload = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
+  let offset = 0
+  for (const part of parts) { payload.set(part, offset); offset += part.length }
   return payload
 }
 
@@ -186,6 +191,11 @@ export function formatPaidTicketForThermal80mm(
   lines.push(...centerLine('Comprobante'))
   if (s.receipt_footer) lines.push(...centerLine(s.receipt_footer))
   lines.push(...centerLine('Gracias por su visita!'))
+  lines.push(divider)
+  lines.push(LOGO_MARKER)
+  lines.push(...centerLine('Necesitas un sistema personalizado'))
+  lines.push(...centerLine('para tu negocio?'))
+  lines.push(...centerLine('Contactanos: 930 561 385'))
   lines.push('', '', '', '')
 
   return lines.join('\n')

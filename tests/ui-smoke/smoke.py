@@ -282,7 +282,7 @@ try:
         check('Parrilla familiar' in t and 'bien cocida' in t and 'TOTAL' in t and 'S/ 800.00' in t, 'Ticket: incluye producto, observación y total')
         check('Visa 1234' in t and 'Tarjeta' in t, 'Ticket: incluye forma de pago y referencia')
         check('NO ES COMPROBANTE' not in t and 'Si necesita boleta' not in t, 'Ticket: ya no muestra la leyenda de ticket interno')
-        check('Comprobante' in t and t.strip().endswith('¡Gracias por su visita!'), 'Ticket: dice Comprobante y cierra con "¡Gracias por su visita!"')
+        check('Comprobante' in t and '¡Gracias por su visita!' in t and t.strip().endswith('930 561 385'), 'Ticket: dice Comprobante, "¡Gracias por su visita!" y cierra con el contacto 930 561 385')
         page.wait_for_function('window.__printed >= 1', timeout=3000)
         check(True, 'Ticket: dispara la impresión')
         # Pantalla DELIVERY: despachar y entregar

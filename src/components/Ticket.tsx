@@ -86,6 +86,10 @@ export function Ticket({ settings: s, orders, kind, payment, boletaRef }: {
         : <div className="c big">Comprobante</div>}
       {s.receipt_footer && <div className="c" style={{ marginTop: 4 }}>{s.receipt_footer}</div>}
       <div className="c" style={{ marginTop: 4 }}>¡Gracias por su visita!</div>
+      <hr />
+      <img src="/images/brand/physix.png" alt="PHYSIX Ingeniería de Software" style={{ display: 'block', width: '40mm', margin: '0 auto 2px' }} />
+      <div className="c">¿Necesitas un sistema personalizado para tu negocio?</div>
+      <div className="c"><b>Contáctanos: 930 561 385</b></div>
     </div>
   )
 }
