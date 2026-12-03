@@ -253,7 +253,17 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
               return (
                 <button key={p.id} disabled={!p.is_available} onClick={() => add(p)}
                   className={`card relative overflow-hidden text-left ${p.is_available ? 'press' : 'grayscale'} ${qty ? 'ring-2 ring-brand-500' : ''}`}>
-                  {img && <img src={img} alt="" loading="lazy" className="h-20 w-full bg-slate-50 object-contain p-1" />}
+                  {img && (
+                    <div className="aspect-[4/3] w-full overflow-hidden bg-white">
+                      <img
+                        src={img}
+                        alt={p.name}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                      />
+                    </div>
+                  )}
                   <div className="p-3">
                     <div className="text-sm font-semibold leading-tight">{p.name}</div>
                     <div className="mt-1 text-sm">

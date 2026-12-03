@@ -275,7 +275,7 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
                           </div>}
                     </div>
                   </div>
-                  {img && <img src={img} alt="" loading="lazy" decoding="async" className="h-20 w-20 shrink-0 self-start rounded-md bg-slate-50 object-contain p-1" />}
+                  {img && <img src={img} alt="" loading="lazy" decoding="async" className="h-28 w-28 shrink-0 self-start rounded-xl bg-white object-cover sm:h-32 sm:w-32" />}
                 </li>
               )
             })}
