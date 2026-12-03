@@ -29,6 +29,11 @@ export function Ticket({ settings: s, orders, kind, payment, boletaRef }: {
       <h1>{s.name || APP_NAME}</h1>
       {s.legal_name && s.legal_name !== s.name && <div className="c">{s.legal_name}</div>}
       {s.ruc && <div className="c">RUC {s.ruc}</div>}
+      <img
+        src="/images/brand/logonormal.png"
+        alt="Logo"
+        style={{ display: 'block', width: '15mm', margin: '0 auto 2px' }}
+      />
       {s.address && <div className="c">{s.address}</div>}
       {s.phone && <div className="c">Tel. {s.phone}</div>}
       <hr />
@@ -89,7 +94,7 @@ export function Ticket({ settings: s, orders, kind, payment, boletaRef }: {
       <div className="c" style={{ marginTop: 4 }}>¡Gracias por su visita!</div>
       <hr />
       <img
-        src="/images/brand/logogris.png"
+        src="/images/brand/physix.png"
         alt="Logo"
         style={{ display: 'block', width: '25mm', margin: '0 auto 2px' }}
       />
