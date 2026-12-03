@@ -22,11 +22,19 @@ function toBase64Bytes(bytes: Uint8Array): string {
 
 function buildEscPosPayload(ticketText: string): Uint8Array {
   const encoder = new TextEncoder()
-  const text = encoder.encode(ticketText.replace(/\r?\n/g, '\n'))
-  // ESC @: inicializar; LF extra para separar el final del ticket; GS V 0: corte completo.
-  // El protocolo BR RawPrinter recibe bytes ESC/POS, no una cadena declarada como "text".
-  const commands = new Uint8Array([0x1b, 0x40])
-  const feed = new Uint8Array([0x0a, 0x0a, 0x0a])
+  // Elimina cualquier salto/espacio accidental antes del primer dato del comprobante.
+  const cleanTicket = ticketText.replace(/\r\n/g, '\n').replace(/^\s+/, '')
+  const text = encoder.encode(cleanTicket)
+  // ESC @: inicializar; ESC 3 0: espaciado mínimo entre líneas para evitar
+  // que una configuración de interlineado amplia añada altura innecesaria.
+  // ESC a 0: alineación izquierda inicial; después se imprimen los datos sin avance previo.
+  const commands = new Uint8Array([
+    0x1b, 0x40,       // ESC @ - initialize printer
+    0x1b, 0x33, 0x00, // ESC 3 0 - minimum line spacing
+    0x1b, 0x61, 0x00, // ESC a 0 - left alignment
+  ])
+  // Solo avance final para separar el contenido del corte; no se añade feed al inicio.
+  const feed = new Uint8Array([0x0a, 0x0a])
   const cut = new Uint8Array([0x1d, 0x56, 0x00])
   const payload = new Uint8Array(commands.length + text.length + feed.length + cut.length)
   payload.set(commands, 0)

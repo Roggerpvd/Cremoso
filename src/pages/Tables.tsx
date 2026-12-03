@@ -74,7 +74,8 @@ export function TablesBoard() {
             <div className="min-w-48 flex-1">
               <div className="font-semibold">QR de la carta (solo ver)</div>
               <p className="text-xs text-slate-600">Abre directo la carta, sin mesa y sin poder pedir. Sirve para la entrada, la vitrina o redes sociales. Los pedidos solo se hacen con el QR de cada mesa.</p>
-              <p className="mt-1 break-all text-xs text-slate-500">{base}/menu</p>
+              <p className="mt-1 break-all text-xs text-slate-500">{`${base}/menu`}</p>
+              <a className="mt-2 inline-flex text-sm font-semibold text-brand-700 underline" href={`${base}/menu`} target="_blank" rel="noopener noreferrer">Abrir carta directamente</a>
             </div>
             <button className="btn btn-secondary btn-sm" onClick={() => {
               const c = document.getElementById('qr-carta') as HTMLCanvasElement | null
