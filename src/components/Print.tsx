@@ -21,9 +21,15 @@ export function PrintHost() {
   useEffect(() => {
     if (!node) return
     const done = () => { current = null; setNode(null) }
-    const t = setTimeout(() => { window.print() }, 120)
+    let cancelled = false
+    let t: ReturnType<typeof setTimeout> | undefined
+    // No se imprime hasta que las imágenes (logo) estén decodificadas; si no, salen en blanco.
+    const images = Array.from(document.querySelectorAll<HTMLImageElement>('#print-root img'))
+    void Promise.all(images.map((i) => i.decode().catch(() => undefined))).then(() => {
+      if (!cancelled) t = setTimeout(() => { window.print() }, 120)
+    })
     window.addEventListener('afterprint', done, { once: true })
-    return () => { clearTimeout(t); window.removeEventListener('afterprint', done) }
+    return () => { cancelled = true; clearTimeout(t); window.removeEventListener('afterprint', done) }
   }, [node])
   return node ? createPortal(<div id="print-root" className="print-area">{node}</div>, document.body) : null
 }
