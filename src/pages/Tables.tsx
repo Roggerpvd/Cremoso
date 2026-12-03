@@ -9,6 +9,7 @@ import { api, q } from '../lib/api'
 import { errorMessage } from '../lib/errors'
 import { copyText } from '../lib/util'
 import type { TableRow } from '../lib/types'
+import { printQrOnBrRawPrinter } from '../lib/rawPrinterIos'
 
 export function TablesBoard() {
   const toast = useToast()
@@ -77,6 +78,7 @@ export function TablesBoard() {
               <p className="mt-1 break-all text-xs text-slate-500">{`${base}/menu`}</p>
               <a className="mt-2 inline-flex text-sm font-semibold text-brand-700 underline" href={`${base}/menu`} target="_blank" rel="noopener noreferrer">Abrir carta directamente</a>
             </div>
+            <button className="btn btn-secondary btn-sm" onClick={() => { printQrOnBrRawPrinter(`${base}/menu`); toast('QR de la carta enviado a BR RawPrinter') }}><Printer size={13} /> Imprimir térmico</button>
             <button className="btn btn-secondary btn-sm" onClick={() => {
               const c = document.getElementById('qr-carta') as HTMLCanvasElement | null
               if (!c) return
@@ -99,7 +101,8 @@ export function TablesBoard() {
                   </div>
                   <p className="truncate text-center text-xs text-slate-500">{urlOf(t)}</p>
                   <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                    <button className="btn btn-secondary btn-sm" onClick={() => setPrinting([t])}><Printer size={13} /> Imprimir</button>
+                    <button className="btn btn-secondary btn-sm" onClick={() => setPrinting([t])}><Printer size={13} /> Imprimir hoja</button>
+                    <button className="btn btn-secondary btn-sm" onClick={() => { printQrOnBrRawPrinter(urlOf(t)); toast(`QR de mesa ${t.number} enviado a BR RawPrinter`) }}><Printer size={13} /> Térmico</button>
                     <button className="btn btn-secondary btn-sm" onClick={() => {
                       const c = document.getElementById(`qr-${t.id}`) as HTMLCanvasElement | null
                       if (!c) return

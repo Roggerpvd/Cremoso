@@ -62,6 +62,8 @@ export const api = {
       'create_staff_order', { p_table_id: tableId, p_items: items, p_note: note || null, p_request_id: requestId }),
   replaceOrderItems: (orderId: string, items: LineInput[], note?: string) =>
     rpc<{ order_id: string; total: number }>('replace_order_items', { p_order_id: orderId, p_items: items, p_note: note ?? null }),
+  updateDeliveryFee: (orderId: string, fee: number) =>
+    rpc<{ order_id: string; delivery_fee: number; total: number }>('update_delivery_fee', { p_order_id: orderId, p_delivery_fee: fee }),
   setOrderStatus: (orderId: string, status: OrderStatus) =>
     rpc<{ order_id: string; status: OrderStatus }>('set_order_status', { p_order_id: orderId, p_status: status }),
   cancelOrder: (orderId: string, reason?: string) =>

@@ -214,3 +214,32 @@ export function printPaidTicketOnIosBrRawPrinter(
   window.location.href = `thermalprinter://print?v=1&job=${encoded}`
   return true
 }
+
+/** Envía un QR como comando nativo ESC/POS (modelo 2) a la impresora predeterminada de BR RawPrinter. */
+export function printQrOnBrRawPrinter(value: string, copies = 1): boolean {
+  if (!value || typeof window === 'undefined') return false
+  const data = new TextEncoder().encode(value)
+  if (data.length > 700) throw new Error('El enlace del QR es demasiado largo para imprimirlo')
+  const storeLen = data.length + 3
+  const store = [0x1d, 0x28, 0x6b, storeLen & 0xff, (storeLen >> 8) & 0xff, 0x31, 0x50, 0x30, ...data]
+  const bytes = new Uint8Array([
+    0x1b, 0x40,                         // Inicializar
+    0x1b, 0x61, 0x01,                   // Centrar
+    0x1d, 0x28, 0x6b, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00, // QR modelo 2
+    0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43, 0x06,       // Tamaño módulo
+    0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x45, 0x31,       // Corrección M
+    ...store,
+    0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x51, 0x30,       // Imprimir QR
+    0x0a, 0x0a,
+    0x1d, 0x56, 0x00,
+  ])
+  let binary = ''
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])
+  const job = { jobId: uuid(), printerId: 'default', copies: Math.min(20, Math.max(1, Math.floor(copies))), format: 'escpos', dataBase64: btoa(binary) }
+  const json = new TextEncoder().encode(JSON.stringify(job))
+  let raw = ''
+  for (let i = 0; i < json.length; i++) raw += String.fromCharCode(json[i])
+  const encoded = btoa(raw).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
+  window.location.href = `thermalprinter://print?v=1&job=${encoded}`
+  return true
+}

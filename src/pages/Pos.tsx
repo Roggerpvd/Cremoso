@@ -129,6 +129,7 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
   const [delivery, setDelivery] = useState(false) // pedido a domicilio
   const emptyDlv = { name: '', phone: '', address: '', reference: '', fee: '', changeFor: '' }
   const [dlv, setDlv] = useState(emptyDlv)
+  const [editingDeliveryFee, setEditingDeliveryFee] = useState('')
   const feeNum = dlv.fee.trim() === '' ? Number(settings.delivery_fee_default) || 0 : Number(dlv.fee)
   const [lines, setLines] = useState<CartLine[]>([])
   const [note, setNote] = useState('')
@@ -147,6 +148,7 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
     setTableId(editing.table_id ?? '')
     setNoTable(!editing.table_id && editing.order_kind !== 'delivery')
     setDelivery(editing.order_kind === 'delivery')
+    setEditingDeliveryFee(String(editing.delivery_fee ?? 0))
     setNote(editing.customer_note ?? '')
     setLines(editing.order_items.slice().sort((a, b) => a.line_no - b.line_no).map((it) => {
       const p = menu.products.find((x) => x.id === it.product_id)
@@ -196,9 +198,14 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
     }
     const items = lines.map((l) => ({ product_id: l.product.id, quantity: l.quantity, notes: l.notes.trim() || undefined }))
     setBusy(true)
+    if (editing?.order_kind === 'delivery') {
+      const fee = Number(editingDeliveryFee)
+      if (!Number.isFinite(fee) || fee < 0 || fee > 200) { setBusy(false); return toast('El costo de delivery debe estar entre 0 y 200', 'error') }
+    }
     try {
       if (editing) {
         await api.replaceOrderItems(editing.id, items, note)
+        if (editing.order_kind === 'delivery') await api.updateDeliveryFee(editing.id, Number(editingDeliveryFee))
         toast(`Pedido #${editing.order_number} actualizado`)
       } else if (delivery) {
         const r = await api.createDeliveryOrder({ items, name: dlv.name.trim(), phone: dlv.phone.trim(), address: dlv.address.trim(), reference: dlv.reference.trim(), fee: dlv.fee.trim() === '' ? null : feeNum, changeFor: dlv.changeFor.trim() === '' ? null : Number(dlv.changeFor), note: note.trim() || undefined }, requestId.current)
@@ -244,7 +251,7 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
               return (
                 <button key={p.id} disabled={!p.is_available} onClick={() => add(p)}
                   className={`card relative overflow-hidden text-left ${p.is_available ? 'press' : 'grayscale'} ${qty ? 'ring-2 ring-brand-500' : ''}`}>
-                  {img && <img src={img} alt="" loading="lazy" className="h-24 w-full object-cover" />}
+                  {img && <img src={img} alt="" loading="lazy" className="h-20 w-full bg-slate-50 object-contain p-1" />}
                   <div className="p-3">
                     <div className="text-sm font-semibold leading-tight">{p.name}</div>
                     <div className="mt-1 text-sm">
@@ -263,6 +270,13 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
 
       {/* Pedido */}
       <aside className="card h-fit p-4 lg:sticky lg:top-16">
+        {editing && editing.order_kind === 'delivery' && (
+          <div className="mb-3">
+            <label className="label" htmlFor="edit-delivery-fee">Costo de delivery ({settings.currency_symbol})</label>
+            <input id="edit-delivery-fee" className="input" type="number" min="0" max="200" step="0.5" value={editingDeliveryFee} onChange={(e) => setEditingDeliveryFee(e.target.value)} />
+            <p className="mt-1 text-xs text-slate-500">El cambio se guarda junto con las modificaciones del pedido.</p>
+          </div>
+        )}
         {editing && (
           <div className="mb-3 flex items-center justify-between rounded-lg bg-amber-50 p-2 text-sm text-amber-800">
             <span>Editando pedido #{editing.order_number} · {orderPlace(editing)}</span>

@@ -1,33 +1,26 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bike, MapPin, MessageCircle, Phone, Undo2, Wallet } from 'lucide-react'
+import { Check, MapPin, MessageCircle, Phone, Wallet } from 'lucide-react'
 import { ErrorBox, Loading } from '../components/ui'
 import { useToast } from '../components/Toast'
 import { useAuth } from '../auth/AuthProvider'
 import type { useOrders } from '../hooks/useOrders'
 import { useNow } from '../hooks/useNow'
 import { useSettings } from '../lib/settings'
-import { api } from '../lib/api'
 import { errorMessage } from '../lib/errors'
 import { elapsedLabel, minutesSince, phonePretty, timeHM } from '../lib/util'
 import type { Order } from '../lib/types'
 
-/* Gestión de deliveries: en cocina → listo para salir → en camino → entregado.
-   · Cocina prepara igual que siempre; aquí se asigna el repartidor y se marca la salida y la entrega.
-   · Cobrar se hace en Caja, en las cuentas de la izquierda (el delivery aparece como una cuenta individual). */
+/* En Cocina solo se prepara y se marca listo. El despacho y la entrega se gestionan desde Caja. */
 
-const LAST_DRIVER = 'delivery-driver'
-
-type ColKey = 'kitchen' | 'ready' | 'road' | 'done'
+type ColKey = 'kitchen' | 'ready'
 const COLS: { key: ColKey; title: string; dot: string; glow: string; empty: string }[] = [
   { key: 'kitchen', title: 'En cocina', dot: 'bg-amber-500', glow: 'shadow-[0_0_0_4px_rgba(245,158,11,.20)]', empty: 'Sin pedidos en cocina' },
   { key: 'ready', title: 'Listos para salir', dot: 'bg-emerald-500', glow: 'shadow-[0_0_0_4px_rgba(16,185,129,.22)]', empty: 'Nada listo todavía' },
-  { key: 'road', title: 'En camino', dot: 'bg-sky-500', glow: 'shadow-[0_0_0_4px_rgba(14,165,233,.20)]', empty: 'Ningún repartidor en la calle' },
-  { key: 'done', title: 'Entregados', dot: 'bg-slate-500', glow: 'shadow-[0_0_0_4px_rgba(100,116,139,.20)]', empty: 'Aún no hay entregas' },
 ]
 
-const colOf = (o: Order): ColKey =>
-  o.status === 'delivered' ? 'done' : o.status === 'ready' ? (o.dispatched_at ? 'road' : 'ready') : 'kitchen'
+const colOf = (o: Order): ColKey => o.status === 'ready' ? 'ready' : 'kitchen'
+
 
 export function DeliveryBoard({ ord }: { ord: ReturnType<typeof useOrders> }) {
   const { can } = useAuth()
@@ -36,13 +29,11 @@ export function DeliveryBoard({ ord }: { ord: ReturnType<typeof useOrders> }) {
   const { orders, loading, error, reload, changeStatus } = ord
   const now = useNow(20000)
   const [busy, setBusy] = useState<Set<string>>(new Set())
-  const [drivers, setDrivers] = useState<Record<string, string>>({})
 
   const mine = useMemo(() => orders.filter((o) => o.order_kind === 'delivery'), [orders])
   const cols = useMemo(() => {
-    const c: Record<ColKey, Order[]> = { kitchen: [], ready: [], road: [], done: [] }
-    for (const o of mine) c[colOf(o)].push(o)
-    c.done.reverse()
+    const c: Record<ColKey, Order[]> = { kitchen: [], ready: [] }
+    for (const o of mine.filter((x) => x.status !== 'delivered' && x.status !== 'cancelled')) c[colOf(o)].push(o)
     return c
   }, [mine])
   const canDeliver = can('orders.delivery')
@@ -53,18 +44,14 @@ export function DeliveryBoard({ ord }: { ord: ReturnType<typeof useOrders> }) {
     catch (e) { toast(errorMessage(e), 'error') }
     finally { setBusy((b) => { const n = new Set(b); n.delete(o.id); return n }) }
   }
-  const dispatch = (o: Order) => {
-    const driver = (drivers[o.id] ?? localStorage.getItem(LAST_DRIVER) ?? '').trim()
-    if (driver) { try { localStorage.setItem(LAST_DRIVER, driver) } catch { /* nada */ } }
-    return run(o, () => api.dispatchDelivery(o.id, driver), `Delivery #${o.order_number} salió${driver ? ` con ${driver}` : ''}`)
-  }
+
 
   return (
     <>
       <div className="p-3 sm:p-5">
         {!settings.delivery_enabled && <p className="mb-3 border-l-2 border-red-700 bg-red-50 px-3 py-2 text-sm text-red-800">El delivery está desactivado en Ajustes: no se aceptan pedidos nuevos, pero los que ya están en curso se pueden terminar.</p>}
         {loading ? <Loading /> : error ? <ErrorBox text={error} onRetry={reload} /> : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-2">
             {COLS.map((c) => (
               <section key={c.key} className="flex min-h-[30vh] flex-col" aria-label={c.title}>
                 <h2 className="col-title flex items-center justify-between gap-2 border-b-2 border-slate-900 px-1 pb-2.5 pt-1 text-slate-900">
@@ -78,7 +65,7 @@ export function DeliveryBoard({ ord }: { ord: ReturnType<typeof useOrders> }) {
                   {cols[c.key].length === 0 && <p className="py-8 text-center text-slate-500">{c.empty}</p>}
                   {cols[c.key].map((o) => {
                     const paid = o.payment_status === 'paid'
-                    const late = c.key !== 'done' && minutesSince(o.created_at, now) >= 45
+                    const late = minutesSince(o.created_at, now) >= 45
                     const change = o.delivery_change_for ? Math.max(0, Number(o.delivery_change_for) - Number(o.total)) : 0
                     const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.delivery_address ?? '')}`
                     const wa = `https://wa.me/51${o.delivery_phone ?? ''}`
@@ -116,22 +103,11 @@ export function DeliveryBoard({ ord }: { ord: ReturnType<typeof useOrders> }) {
                         {o.driver_name && <p className="mt-1.5 text-sm text-slate-700">Repartidor: <b>{o.driver_name}</b>{o.dispatched_at ? ` · salió ${timeHM(o.dispatched_at)}` : ''}</p>}
 
                         <div className="mt-3 space-y-2">
-                          {c.key === 'ready' && canDeliver && (
-                            <>
-                              <label className="label" htmlFor={`dr-${o.id}`}>Repartidor</label>
-                              <input id={`dr-${o.id}`} className="input" maxLength={60} placeholder="Nombre del repartidor"
-                                value={drivers[o.id] ?? localStorage.getItem(LAST_DRIVER) ?? ''} onChange={(e) => setDrivers({ ...drivers, [o.id]: e.target.value })} />
-                              <button className="btn btn-primary w-full" disabled={busy.has(o.id)} onClick={() => dispatch(o)}><Bike size={16} /> Salió a entregar</button>
-                            </>
+                          {c.key === 'kitchen' && canDeliver && (
+                            <button className="btn btn-primary w-full" disabled={busy.has(o.id)} onClick={() => run(o, () => changeStatus(o.id, 'ready'), `Delivery #${o.order_number} marcado como listo`)}><Check size={16} /> Marcar como listo</button>
                           )}
-                          {c.key === 'ready' && !canDeliver && <p className="text-center text-sm font-medium text-emerald-800">Listo para despacho</p>}
-                          {c.key === 'road' && canDeliver && (
-                            <div className="flex gap-2">
-                              <button className="btn btn-primary min-w-0 flex-1 whitespace-nowrap !px-3" disabled={busy.has(o.id)} onClick={() => run(o, () => changeStatus(o.id, 'delivered'), `Delivery #${o.order_number} entregado`)}>Marcar como entregado</button>
-                              <button className="btn btn-secondary shrink-0 !px-4" title="Deshacer la salida" aria-label="Deshacer la salida" disabled={busy.has(o.id)} onClick={() => run(o, () => api.undoDispatchDelivery(o.id), `Delivery #${o.order_number} volvió a «listo»`)}><Undo2 size={16} /></button>
-                            </div>
-                          )}
-                          {c.key !== 'kitchen' && !paid && can('payments.register') && (
+                          {c.key === 'ready' && <p className="text-center text-sm font-medium text-emerald-800">Listo para salir · gestión de salida en Caja</p>}
+                          {!paid && can('payments.register') && (
                             <Link className="btn btn-secondary w-full" to="/caja?tab=cuentas"><Wallet size={16} /> Cobrar en Caja</Link>
                           )}
                         </div>

@@ -146,7 +146,7 @@ function Products({ cats, prods, reload }: { cats: Category[]; prods: Product[];
             const img = imageUrl(p.image_path)
             return (
               <div key={p.id} className={`flex flex-wrap items-center gap-3 p-3 ${p.is_active ? '' : 'opacity-50'}`}>
-                {img ? <img src={img} alt="" loading="lazy" className="h-12 w-12 rounded-lg object-cover" /> : <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-slate-100 text-slate-300"><ImagePlus size={18} /></div>}
+                {img ? <img src={img} alt="" loading="lazy" className="h-12 w-12 rounded-lg bg-slate-50 object-contain p-0.5" /> : <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-slate-100 text-slate-300"><ImagePlus size={18} /></div>}
                 <div className="min-w-40 flex-1">
                   <div className="font-medium">{p.name}{!p.is_active && <span className="ml-2 badge bg-slate-200 text-slate-600">Retirado</span>}</div>
                   <div className="text-xs text-slate-600">{cats.find((c) => c.id === p.category_id)?.name} · {fmt(p.price)}</div>
@@ -217,7 +217,7 @@ function ProductForm({ initial, cats, onClose, onSaved }: { initial: Partial<Pro
         <div className="sm:col-span-2">
           <label className="label">Fotografía (se reduce y comprime automáticamente para cuidar el almacenamiento gratuito)</label>
           <div className="flex items-center gap-3">
-            {preview && !removeImg ? <img src={preview} alt="" className="h-20 w-20 rounded-lg object-cover" /> : <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-slate-100 text-slate-300"><ImagePlus /></div>}
+            {preview && !removeImg ? <img src={preview} alt="" className="h-20 w-20 rounded-lg bg-slate-50 object-contain p-1" /> : <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-slate-100 text-slate-300"><ImagePlus /></div>}
             <div className="space-y-1">
               <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setPick(null); setRemoveImg(false); setPreview(URL.createObjectURL(f)) } }} className="text-sm" />
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => (local ? setLocal(null) : void openGallery())}>Elegir de la carpeta del sistema</button>
@@ -233,7 +233,7 @@ function ProductForm({ initial, cats, onClose, onSaved }: { initial: Partial<Pro
                   {local.map((name) => (
                     <button key={name} type="button" title={name} onClick={() => { setPick(name); setFile(null); setRemoveImg(false); setPreview(`${LOCAL_IMAGE_DIR}/${name}`); setLocal(null) }}
                       className={`press overflow-hidden rounded-md border bg-white ${pick === name || p.image_path === `${LOCAL_IMAGE_DIR}/${name}` ? 'border-brand-600 ring-2 ring-brand-300' : 'border-slate-200'}`}>
-                      <img src={`${LOCAL_IMAGE_DIR}/${name}`} alt={name} loading="lazy" className="aspect-square w-full object-cover" />
+                      <img src={`${LOCAL_IMAGE_DIR}/${name}`} alt={name} loading="lazy" className="aspect-square w-full bg-slate-50 object-contain p-1" />
                     </button>
                   ))}
                 </div>
