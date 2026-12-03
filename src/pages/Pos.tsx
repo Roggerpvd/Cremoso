@@ -691,6 +691,126 @@ function DeliveryManagement({
 
 
 /* ------------------------------------------------------------------ */
+const METHOD_ICON: Record<PaymentMethod, typeof Banknote> = { cash: Banknote, card: CreditCard, wallet: Smartphone, transfer: Landmark, other: Wallet }
+
+function Accounts({ orders, reload, onEdit, onPaid }: { orders: Order[]; reload: () => Promise<void>; onEdit: (o: Order) => void; onPaid: (groupId: string) => void }) {
+  const groups = useMemo(() => {
+    // Con mesa: una cuenta por mesa. Sin mesa: cada pedido es su propia cuenta (van al final).
+    const m = new Map<string, Order[]>()
+    for (const o of orders) { const k = o.table_id ?? `solo:${o.id}`; const a = m.get(k) ?? []; a.push(o); m.set(k, a) }
+    const rank = (g: Order[]) => (g[0].table_id ? g[0].tables?.number ?? 0 : 1_000_000 + g[0].order_number)
+    return [...m.values()].sort((a, b) => rank(a) - rank(b))
+  }, [orders])
+  if (!groups.length) return <Empty text="No hay cuentas por cobrar. Los pedidos sin pagar aparecen aquí, agrupados por mesa (o solos, si son sin mesa o delivery)." />
+  return (
+    <div className="stagger">
+      {groups.map((g) => <AccountCard key={g[0].table_id ?? `solo:${g[0].id}`} orders={g} reload={reload} onEdit={onEdit} onPaid={onPaid} defaultOpen={groups.length === 1} />)}
+    </div>
+  )
+}
+
+function AccountCard({ orders, reload, onEdit, onPaid, defaultOpen }: { orders: Order[]; reload: () => Promise<void>; onEdit: (o: Order) => void; onPaid: (groupId: string) => void; defaultOpen: boolean }) {
+  const { can } = useAuth()
+  const { fmt, settings } = useSettings()
+  const toast = useToast()
+  const [sel, setSel] = useState<Set<string>>(() => new Set(orders.map((o) => o.id)))
+  const [method, setMethod] = useState<PaymentMethod>('cash')
+  const [ref, setRef] = useState('')
+  const [received, setReceived] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
+
+  // Pedidos nuevos de la mesa entran seleccionados
+  const seen = useRef(new Set(orders.map((o) => o.id)))
+  useEffect(() => {
+    const fresh = orders.filter((o) => !seen.current.has(o.id))
+    if (fresh.length) { fresh.forEach((o) => seen.current.add(o.id)); setSel((s) => new Set([...s, ...fresh.map((o) => o.id)])) }
+  }, [orders])
+
+  const chosen = orders.filter((o) => sel.has(o.id))
+  const total = chosen.reduce((s, o) => s + o.total, 0)
+  const change = method === 'cash' && received ? Number(received) - total : null
+  const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+
+  const pay = useCallback(async () => {
+    setBusy(true)
+    try {
+      const r = await api.registerPayment(chosen.map((o) => o.id), method, ref.trim() || undefined)
+      toast(`Cobrado ${fmt(r.total)} (${r.orders} pedido${r.orders > 1 ? 's' : ''}) · ${METHOD_LABEL[method]}`)
+      setReceived(''); setRef('')
+      await reload()
+      onPaid(r.group_id)
+    } catch (e) { toast(errorMessage(e), 'error'); void reload() }
+    finally { setBusy(false) }
+  }, [chosen, method, ref, fmt, toast, reload, onPaid])
+
+  async function cancel(o: Order) {
+    const reason = window.prompt(`¿Cancelar el pedido #${o.order_number}? Motivo (opcional):`)
+    if (reason === null) return
+    try { await api.cancelOrder(o.id, reason); toast(`Pedido #${o.order_number} cancelado`, 'info'); await reload() }
+    catch (e) { toast(errorMessage(e), 'error') }
+  }
+
+  return (
+    <div className="border-b border-slate-200">
+      <button className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-slate-50" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        <span className="min-w-0">
+          <span className="block truncate text-base font-bold">{orders[0].order_kind === 'delivery' ? `${orderPlace(orders[0])} · #${orders[0].order_number}` : orders[0].table_id ? tableLabel(orders[0].tables) : `Sin mesa · #${orders[0].order_number}`}</span>
+          <span className="text-xs text-slate-600">{orders.length} pedido{orders.length > 1 ? 's' : ''} · {orders.map((o) => `#${o.order_number}`).join(', ')}</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="text-base font-bold">{fmt(orders.reduce((t, o) => t + o.total, 0))}</span>
+          <ChevronDown size={18} className={`text-slate-500 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+        </span>
+      </button>
+      {open && (<>
+      <div className="flex justify-end px-4 pb-2">
+        <button className="btn btn-secondary btn-sm" onClick={() => printNode(<Ticket settings={settings} orders={chosen.length ? chosen : orders} kind="precuenta" />)}><Printer size={13} /> Pre-cuenta</button>
+      </div>
+      <ul className="divide-y divide-slate-100 border-t border-slate-100">
+        {orders.map((o) => (
+          <li key={o.id} className="px-4 py-3">
+            <div className="flex items-center gap-2">
+              {can('payments.register') && <input type="checkbox" checked={sel.has(o.id)} onChange={() => toggle(o.id)} />}
+              <span className="font-bold">#{o.order_number}</span>
+              <StatusBadge status={o.status} /><ChannelBadge channel={o.channel} />
+              <span className="ml-auto font-semibold">{fmt(o.total)}</span>
+            </div>
+            <div className="mt-1 pl-6 text-sm text-slate-600">
+              {o.order_items.slice().sort((a, b) => a.line_no - b.line_no).map((it) => <div key={it.id}>{it.quantity}× {it.product_name}{it.notes && <span className="text-amber-700"> ({it.notes})</span>}</div>)}
+            </div>
+            <div className="mt-1 flex gap-1 pl-6">
+              {can('orders.edit') && o.status === 'pending' && <button className="btn btn-ghost btn-sm" onClick={() => onEdit(o)}><Pencil size={13} /> Editar</button>}
+              {can('orders.cancel') && o.status !== 'delivered' && <button className="btn btn-ghost btn-sm text-red-700" onClick={() => cancel(o)}><X size={13} /> Cancelar</button>}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {can('payments.register') && (
+        <div className="space-y-2 border-t border-slate-200 bg-slate-50 p-4">
+          <div className="flex flex-wrap gap-1.5">
+            {(Object.keys(METHOD_LABEL) as PaymentMethod[]).map((m) => {
+              const Icon = METHOD_ICON[m]
+              return <button key={m} onClick={() => setMethod(m)} className={`chip !px-2.5 !py-1 text-xs ${method === m ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300 bg-white'}`}><Icon size={13} />{METHOD_LABEL[m]}</button>
+            })}
+          </div>
+          {method === 'cash'
+            ? <div className="flex items-center gap-2"><input className="input" inputMode="decimal" placeholder="Efectivo recibido" value={received} onChange={(e) => setReceived(e.target.value.replace(',', '.'))} />
+                {change !== null && <span className={`whitespace-nowrap text-sm font-semibold ${change < 0 ? 'text-red-700' : 'text-emerald-700'}`}>{change < 0 ? `Falta ${fmt(-change)}` : `Vuelto ${fmt(change)}`}</span>}</div>
+            : <input className="input" placeholder="Referencia / N.º de operación (opcional)" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={100} />}
+          <button className="btn btn-primary btn-lg w-full" disabled={busy || !chosen.length || (method === 'cash' && change !== null && change < 0)} onClick={pay}>
+            Cobrar {fmt(total)}
+          </button>
+        </div>
+      )}
+      </>)}
+    </div>
+  )
+}
+
+
+/* ------------------------------------------------------------------ */
+
 /** Pedidos hechos por el cliente desde el QR: no llegan a cocina hasta que Caja los acepta. */
 function AwaitingPanel({ orders, reload }: { orders: Order[]; reload: () => void }) {
   const { fmt } = useSettings()
