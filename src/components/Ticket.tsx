@@ -89,7 +89,7 @@ export function Ticket({ settings: s, orders, kind, payment, boletaRef }: {
       <div className="c" style={{ marginTop: 4 }}>¡Gracias por su visita!</div>
       <hr />
       <img
-        src="/images/brand/logogris.html"
+        src="/images/brand/logogris.png"
         alt="Logo"
         style={{ display: 'block', width: '48mm', margin: '0 auto 2px' }}
       />
