@@ -28,11 +28,11 @@ export function Ticket({ settings: s, orders, kind, payment, boletaRef }: {
     <div className="ticket">
       <h1>{s.name || APP_NAME}</h1>
       {s.legal_name && s.legal_name !== s.name && <div className="c">{s.legal_name}</div>}
-      {s.ruc && <div className="c">RUC {s.ruc}</div>}
+      
       <img
         src="/images/brand/logonormal.png"
         alt="Logo"
-        style={{ display: 'block', width: '15mm', margin: '0 auto 2px' }}
+        style={{ display: 'block', width: '10mm', margin: '0 auto 2px' }}
       />
       {s.address && <div className="c">{s.address}</div>}
       {s.phone && <div className="c">Tel. {s.phone}</div>}
