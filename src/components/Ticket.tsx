@@ -1,5 +1,4 @@
 import { APP_NAME } from '../lib/brand'
-import { PHYSIX_LOGO_DATA_URL } from '../lib/physixLogo'
 import { METHOD_LABEL, type Order, type PaymentMethod, type RestaurantSettings } from '../lib/types'
 import { money, orderPlace, phonePretty } from '../lib/util'
 

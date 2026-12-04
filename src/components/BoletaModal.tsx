@@ -40,6 +40,12 @@ function BoletaSheet({ s, name, doc, lines, total, sunatRef }: {
   return (
     <div className="sheet">
       <h1>{sunatRef ? `Constancia interna · Boleta ${sunatRef}` : 'Datos para emitir la boleta de venta electrónica'}</h1>
+      <img
+        src="/images/brand/logonormal.png"
+        alt="Logo Cremoso"
+        width="38"
+        style={{ display: 'block', width: '10mm', height: 'auto', maxWidth: 'none', objectFit: 'contain', margin: '0 auto 4px' }}
+      />
       <div><b>{s.name || APP_NAME}</b>{s.legal_name && s.legal_name !== s.name ? ` · ${s.legal_name}` : ''}{s.ruc ? ` · RUC ${s.ruc}` : ''}</div>
       <p style={{ margin: '8px 0' }}><b>Cliente:</b> {name}{doc ? ` · ${doc}` : ''}</p>
       <table>
@@ -52,6 +58,16 @@ function BoletaSheet({ s, name, doc, lines, total, sunatRef }: {
           ? 'Este documento es solo una constancia interna. El comprobante válido es la boleta electrónica emitida en SUNAT.'
           : 'ESTE DOCUMENTO NO ES UNA BOLETA. Sirve para digitar los datos en SUNAT (SEE-SOL). La boleta válida es la que SUNAT emite.'}
       </p>
+      <div className="sheet-brand-footer">
+        <img
+          src="/images/brand/physix.png"
+          alt="Logo PHYSIX"
+          width="95"
+          style={{ display: 'block', width: '25mm', height: 'auto', maxWidth: 'none', objectFit: 'contain', margin: '0 auto 4px' }}
+        />
+        <div style={{ textAlign: 'center' }}>¿Necesitas un sistema personalizado para tu negocio?</div>
+        <div style={{ textAlign: 'center', fontWeight: 700 }}>Contáctanos: 930 561 385</div>
+      </div>
     </div>
   )
 }
