@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { ChristmasTree } from '../../components/ChristmasDecor'
+import { ChristmasLights, ChristmasTree } from '../../components/ChristmasDecor'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { CheckCircle2, Minus, Plus, ShoppingBag, StickyNote, X } from 'lucide-react'
@@ -212,6 +212,7 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
     <div className="mx-auto min-h-screen max-w-2xl bg-paper pb-28">
       
       <header>
+        <ChristmasLights />
         {/* Portada: nombre del local en serif, la taza dibujada y el número de mesa */}
         <div className="relative overflow-hidden px-5 pb-7 pt-9">
           <img src="/images/brand/crema.svg" alt="" aria-hidden="true" className="turn-in pointer-events-none absolute -right-14 -top-14 w-48 opacity-30 sm:-right-10 sm:-top-10 sm:w-72 sm:opacity-90" />

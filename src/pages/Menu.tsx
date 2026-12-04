@@ -1,4 +1,4 @@
-import { ChristmasTree } from '../components/ChristmasDecor'
+import { ChristmasLights, ChristmasTree } from '../components/ChristmasDecor'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Empty, ErrorBox, Field, Loading, Modal, Spinner, Toggle } from '../components/ui'
@@ -36,6 +36,9 @@ export function MenuBoard() {
   return (
     <>
       <div className="mx-auto max-w-5xl space-y-4 p-3 sm:p-5">
+        <section aria-label="Luces navideñas del encabezado">
+          <ChristmasLights />
+        </section>
         <section className="christmas-tree-panel flex items-center justify-center py-2" aria-label="Decoración navideña">
           <ChristmasTree compact />
         </section>
