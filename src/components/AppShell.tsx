@@ -6,6 +6,7 @@ import { useSettings } from '../lib/settings'
 import { APP_NAME } from '../lib/brand'
 import { enableStaffInstall } from '../lib/pwa'
 import { Wordmark } from './ui'
+import { ChristmasLights } from './ChristmasDecor'
 
 const NAV = [
   { to: '/caja', label: 'Caja', icon: ShoppingCart, perms: ['orders.create', 'payments.register'] },
@@ -54,7 +55,7 @@ export function AppShell({ children, dark = false, plain = false, right }: { chi
   return (
     <div className={`flex min-h-screen flex-col ${dark ? 'bg-slate-900 text-slate-100' : plain ? 'bg-white' : ''} print:hidden`}>
       <header className={`sticky top-0 z-30 border-b border-slate-200 ${dark ? 'bg-slate-900' : plain ? 'bg-white' : 'bg-paper'}`}>
-        <div className="christmas-ribbon"><span className="ribbon-dot">✦</span> CREMOSO <span className="ribbon-dot">·</span> Temporada de Navidad <span className="ribbon-dot">✦</span></div>
+        <ChristmasLights />
         <div className="flex items-stretch gap-4 px-3 sm:px-6">
           <div className="hidden items-center sm:flex" title={settings.name}><Wordmark name={APP_NAME} /></div>
           <nav ref={navRef} className="relative flex flex-1 gap-1 overflow-x-auto sm:ml-4" aria-label="Pantallas">

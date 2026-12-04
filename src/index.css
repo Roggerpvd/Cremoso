@@ -164,72 +164,54 @@
   .skeleton { border-radius: 6px; background: linear-gradient(100deg, rgba(113,113,122,.10) 30%, rgba(113,113,122,.20) 50%, rgba(113,113,122,.10) 70%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 }
 
-/* CREMOSO · edición navideña: verde pino, vino y detalles champagne */
-:root {
-  --christmas-pine: #174b32;
-  --christmas-pine-deep: #103824;
-  --christmas-wine: #9f2d3c;
-  --christmas-gold: #d7b56d;
-  --christmas-cream: #fbf7ed;
-}
-.christmas-ribbon {
+/* Decoración navideña discreta: guirnalda de luces y árbol iluminado */
+.christmas-lights {
   position: relative;
+  height: 17px;
+  overflow: hidden;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .65rem;
-  min-height: 29px;
-  padding: 4px 12px;
-  overflow: hidden;
-  color: #fff9e9;
-  background: linear-gradient(100deg, #103824 0%, #1d593b 48%, #7d2635 100%);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .19em;
-  text-transform: uppercase;
+  align-items: flex-start;
+  justify-content: space-around;
+  padding: 0 9px;
+  background: transparent;
 }
-.christmas-ribbon::before,
-.christmas-ribbon::after {
-  content: '✦';
-  color: var(--christmas-gold);
-  font-size: 11px;
-}
-.christmas-ribbon .ribbon-dot { color: #e5c982; opacity: .9; }
-.christmas-sparkle { color: var(--christmas-gold); }
-.christmas-menu-banner {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border: 1px solid rgba(215,181,109,.45);
-  border-radius: 9px;
-  color: #fffaf0;
-  background: linear-gradient(112deg, #123e2a, #205b3b 60%, #812d3a);
-}
-.christmas-menu-banner::after {
-  content: '✦  ❄  ✦';
+.christmas-wire {
   position: absolute;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: rgba(240,216,160,.62);
-  font-size: 19px;
-  letter-spacing: .3em;
-  pointer-events: none;
+  left: -1%; right: -1%; top: 1px;
+  height: 11px;
+  border-top: 1px solid #68756a;
+  border-radius: 0 0 50% 50%;
+  transform: scaleY(.7);
 }
-.christmas-menu-banner > * { position: relative; z-index: 1; }
-.christmas-kicker { color: #e7cc8b; font-size: 10px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
-.christmas-category-active { color: var(--christmas-wine) !important; border-color: var(--christmas-wine) !important; }
-.christmas-price { color: var(--christmas-pine) !important; }
-.christmas-card-accent { border-left: 3px solid var(--christmas-gold); }
-.christmas-admin-note {
-  border: 1px solid #eadfc5;
-  border-radius: 8px;
-  background: linear-gradient(100deg, #fffdf7, #f8f2e6);
+.christmas-bulb {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 6px; height: 8px;
+  margin-top: 4px;
+  border-radius: 50% 50% 48% 48%;
+  background: #e7bd4e;
+  box-shadow: 0 0 5px currentColor, 0 0 10px currentColor;
+  animation: christmas-blink 1.35s ease-in-out infinite alternate;
+  animation-delay: var(--delay, 0s);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .christmas-ribbon .ribbon-dot { animation: holiday-twinkle 2.8s ease-in-out infinite; }
+.christmas-bulb::before { content: ''; position: absolute; width: 2px; height: 3px; background: #68756a; top: -3px; left: 2px; }
+.christmas-bulb.bulb-1 { background: #d94b4b; color: #d94b4b; }
+.christmas-bulb.bulb-2 { background: #4caa78; color: #4caa78; }
+.christmas-bulb.bulb-3 { background: #5c8ed6; color: #5c8ed6; }
+.christmas-bulb.bulb-0 { color: #e7bd4e; }
+.christmas-tree { width: 112px; height: 142px; flex: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.12)); }
+.christmas-tree svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.christmas-tree-compact { width: 76px; height: 96px; }
+.tree-light { fill: #f4d36e; filter: drop-shadow(0 0 3px currentColor); animation: christmas-blink 1.2s ease-in-out infinite alternate; animation-delay: var(--delay, 0s); }
+.tree-light-1 { fill: #e65c55; }
+.tree-light-2 { fill: #8bd2a5; }
+.tree-light-3 { fill: #9cc7ff; }
+.christmas-tree-panel { min-height: 86px; }
+@keyframes christmas-blink { from { opacity: .35; filter: brightness(.75) drop-shadow(0 0 1px currentColor); } to { opacity: 1; filter: brightness(1.25) drop-shadow(0 0 6px currentColor); } }
+@media (prefers-reduced-motion: reduce) {
+  .christmas-bulb, .tree-light { animation: none; }
 }
-@keyframes holiday-twinkle { 50% { opacity: .42; } }
 
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes turn-in { from { opacity: 0; transform: rotate(-14deg) scale(.96); } to { opacity: 1; transform: none; } }

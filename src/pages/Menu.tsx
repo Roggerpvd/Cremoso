@@ -1,3 +1,4 @@
+import { ChristmasTree } from '../components/ChristmasDecor'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Empty, ErrorBox, Field, Loading, Modal, Spinner, Toggle } from '../components/ui'
@@ -35,9 +36,8 @@ export function MenuBoard() {
   return (
     <>
       <div className="mx-auto max-w-5xl space-y-4 p-3 sm:p-5">
-        <section className="christmas-admin-note flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div><div className="christmas-kicker">✦ Edición especial · Diciembre</div><div className="mt-1 text-sm font-semibold text-slate-800">Tu carta también se viste de Navidad</div><p className="text-xs text-slate-600">Organiza tus productos y promociones para la temporada.</p></div>
-          <span className="text-2xl" aria-hidden="true">🎄</span>
+        <section className="christmas-tree-panel flex items-center justify-center py-2" aria-label="Decoración navideña">
+          <ChristmasTree compact />
         </section>
         <div className="flex gap-2">
           {([['products', 'Productos'], ['categories', 'Categorías'], ['promotions', 'Promociones']] as const).map(([k, l]) => (
