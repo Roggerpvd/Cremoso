@@ -22,16 +22,16 @@
   --font-serif: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;  /* sin serif: los títulos usan la misma Inter, en negrita */
 
   /* Acento: azul acero (el único color de marca) */
-  --color-brand-50:  #f0f5fa;
-  --color-brand-100: #dde8f2;
-  --color-brand-200: #bfd3e6;
-  --color-brand-300: #94b6d3;
-  --color-brand-400: #6a98c1;
-  --color-brand-500: #4682b4;
-  --color-brand-600: #386994;
-  --color-brand-700: #2f5578;
-  --color-brand-800: #284561;
-  --color-brand-900: #223a50;
+  --color-brand-50:  #f0f7f1;
+  --color-brand-100: #dcecdf;
+  --color-brand-200: #b9d7bf;
+  --color-brand-300: #8fbd9a;
+  --color-brand-400: #5e9b6d;
+  --color-brand-500: #287442;
+  --color-brand-600: #1f6338;
+  --color-brand-700: #174f2d;
+  --color-brand-800: #123e24;
+  --color-brand-900: #0d2f1b;
 
   /* Neutros cálidos (reemplazan al gris azulado de Tailwind en todo el sistema) */
   --color-slate-50:  #faf7f1;
@@ -163,6 +163,73 @@
   /* Carga: esqueleto plano */
   .skeleton { border-radius: 6px; background: linear-gradient(100deg, rgba(113,113,122,.10) 30%, rgba(113,113,122,.20) 50%, rgba(113,113,122,.10) 70%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 }
+
+/* CREMOSO · edición navideña: verde pino, vino y detalles champagne */
+:root {
+  --christmas-pine: #174b32;
+  --christmas-pine-deep: #103824;
+  --christmas-wine: #9f2d3c;
+  --christmas-gold: #d7b56d;
+  --christmas-cream: #fbf7ed;
+}
+.christmas-ribbon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  min-height: 29px;
+  padding: 4px 12px;
+  overflow: hidden;
+  color: #fff9e9;
+  background: linear-gradient(100deg, #103824 0%, #1d593b 48%, #7d2635 100%);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .19em;
+  text-transform: uppercase;
+}
+.christmas-ribbon::before,
+.christmas-ribbon::after {
+  content: '✦';
+  color: var(--christmas-gold);
+  font-size: 11px;
+}
+.christmas-ribbon .ribbon-dot { color: #e5c982; opacity: .9; }
+.christmas-sparkle { color: var(--christmas-gold); }
+.christmas-menu-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(215,181,109,.45);
+  border-radius: 9px;
+  color: #fffaf0;
+  background: linear-gradient(112deg, #123e2a, #205b3b 60%, #812d3a);
+}
+.christmas-menu-banner::after {
+  content: '✦  ❄  ✦';
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: rgba(240,216,160,.62);
+  font-size: 19px;
+  letter-spacing: .3em;
+  pointer-events: none;
+}
+.christmas-menu-banner > * { position: relative; z-index: 1; }
+.christmas-kicker { color: #e7cc8b; font-size: 10px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+.christmas-category-active { color: var(--christmas-wine) !important; border-color: var(--christmas-wine) !important; }
+.christmas-price { color: var(--christmas-pine) !important; }
+.christmas-card-accent { border-left: 3px solid var(--christmas-gold); }
+.christmas-admin-note {
+  border: 1px solid #eadfc5;
+  border-radius: 8px;
+  background: linear-gradient(100deg, #fffdf7, #f8f2e6);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .christmas-ribbon .ribbon-dot { animation: holiday-twinkle 2.8s ease-in-out infinite; }
+}
+@keyframes holiday-twinkle { 50% { opacity: .42; } }
 
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes turn-in { from { opacity: 0; transform: rotate(-14deg) scale(.96); } to { opacity: 1; transform: none; } }

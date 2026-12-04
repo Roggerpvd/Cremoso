@@ -209,6 +209,7 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
 
   return (
     <div className="mx-auto min-h-screen max-w-2xl bg-paper pb-28">
+      <div className="christmas-ribbon"><span className="ribbon-dot">✦</span> Sabores para compartir <span className="ribbon-dot">·</span> Navidad en CREMOSO <span className="ribbon-dot">✦</span></div>
       <header>
         {/* Portada: nombre del local en serif, la taza dibujada y el número de mesa */}
         <div className="relative overflow-hidden px-5 pb-7 pt-9">
@@ -222,6 +223,10 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
             <p className="reveal mt-4 max-w-[21rem] text-slate-600" style={{ '--d': '160ms' } as CSSProperties}>
               {readOnly ? 'La carta de la casa.' : 'Elige lo que quieras, pídelo desde tu mesa y sigue tu pedido aquí.'}
             </p>
+            <div className="christmas-menu-banner reveal mt-5 flex items-center gap-3 px-4 py-3" style={{ '--d': '220ms' } as CSSProperties}>
+              <span className="text-2xl" aria-hidden="true">🎄</span>
+              <div><div className="christmas-kicker">Temporada de Navidad</div><div className="mt-0.5 text-sm font-semibold">Un momento rico para compartir</div></div>
+            </div>
           </div>
         </div>
 
@@ -238,7 +243,7 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
             <div className={`flex gap-5 overflow-x-auto px-5 ${readOnly ? '' : 'border-t border-slate-200'}`}>
               {[{ id: 'all', name: 'Todo' }, ...cats].map((c) => (
                 <button key={c.id} onClick={() => setCat(c.id as typeof cat)}
-                  className={`-mb-px shrink-0 border-b-2 py-3 text-sm font-medium transition-colors ${cat === c.id ? 'border-brand-600 text-slate-900' : 'border-transparent text-slate-600 hover:text-slate-900'}`}>{c.name}</button>
+                  className={`-mb-px shrink-0 border-b-2 py-3 text-sm font-medium transition-colors ${cat === c.id ? 'christmas-category-active text-slate-900' : 'border-transparent text-slate-600 hover:text-slate-900'}`}>{c.name}</button>
               ))}
             </div>
           )}
@@ -254,12 +259,12 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
               const img = imageUrl(p.image_path)
               const qty = cart[p.id]?.q ?? 0
               return (
-                <li key={p.id} className={`flex gap-4 py-5 ${p.is_available ? '' : 'grayscale'}`}>
+                <li key={p.id} className={`christmas-card-accent flex gap-4 py-5 pl-3 ${p.is_available ? '' : 'grayscale'}`}>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2">
                       <h3 className={`text-[1.2rem] font-semibold leading-tight tracking-[-0.01em] ${p.is_available ? '' : 'line-through decoration-slate-400'}`}>{p.name}</h3>
                       <span aria-hidden="true" className="mb-1.5 min-w-4 flex-1 border-b border-dotted border-slate-400" />
-                      <span className="shrink-0 font-semibold">{money_(p.final_price)}</span>
+                      <span className="christmas-price shrink-0 font-semibold">{money_(p.final_price)}</span>
                     </div>
                     {p.final_price < p.price && <div className="text-right text-xs text-slate-600">antes <span className="line-through">{money_(p.price)}</span></div>}
                     {p.description && <p className="mt-1 line-clamp-2 text-sm text-slate-600">{p.description}</p>}
