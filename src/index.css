@@ -274,3 +274,7 @@
 @media (prefers-reduced-motion: reduce) {
   .holiday-bulb { animation: none; }
 }
+
+/* La carta pública/QR usa la misma guirnalda y árbol que el encabezado del sistema */
+.holiday-menu-header { position: relative; isolation: isolate; }
+.holiday-menu-header > .holiday-lights { z-index: 5; }

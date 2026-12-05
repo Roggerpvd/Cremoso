@@ -209,13 +209,23 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
 
   return (
     <div className="mx-auto min-h-screen max-w-2xl bg-paper pb-28">
-      <header>
-        {/* Portada: nombre del local en serif, la taza dibujada y el número de mesa */}
-        <div className="relative overflow-hidden px-5 pb-7 pt-9">
+      <header className="holiday-menu-header">
+        <div className="holiday-lights" aria-hidden="true">
+          {Array.from({ length: 13 }, (_, i) => <span key={i} className={`holiday-bulb bulb-${i % 5}`} />)}
+        </div>
+        {/* Portada: nombre del local, árbol navideño y número de mesa */}
+        <div className="relative overflow-hidden px-5 pb-7 pt-11">
           <img src="/images/brand/crema.svg" alt="" aria-hidden="true" className="turn-in pointer-events-none absolute -right-14 -top-14 w-48 opacity-30 sm:-right-10 sm:-top-10 sm:w-72 sm:opacity-90" />
           <div className="relative pr-14 sm:pr-0">
             <div className="reveal flex items-center gap-2.5 text-slate-700" style={{ '--d': '0ms' } as CSSProperties}>
               <Logo size={22} />
+              <svg className="holiday-tree" viewBox="0 0 28 36" aria-label="Árbol de Navidad" role="img">
+                <path d="M14 2 6.5 13h4L4 22h7l-4 8h14l-7-8h7l-6.5-9h4L14 2Z" fill="#1f7a50" />
+                <path d="M12 30h4v5h-4z" fill="#8b5a36" />
+                <path d="m14 1 1.1 2.1 2.3.3-1.7 1.6.4 2.3L14 6.2l-2.1 1.1.4-2.3-1.7-1.6 2.3-.3L14 1Z" fill="#d6a84b" />
+                <circle cx="10" cy="16" r="1.15" fill="#f5d36a" /><circle cx="17" cy="21" r="1.15" fill="#e9f1df" />
+                <circle cx="13" cy="26" r="1.15" fill="#d86b62" />
+              </svg>
               <span className="text-xs font-semibold uppercase tracking-[0.2em]">{readOnly ? 'La carta' : `Mesa ${info.number}`}</span>
             </div>
             <h1 className="reveal mt-5 max-w-[14ch] break-words text-[2.6rem] font-bold leading-[1] tracking-[-0.035em] text-slate-900 sm:text-[3.3rem]" style={{ '--d': '80ms' } as CSSProperties}>{info.restaurant}</h1>
