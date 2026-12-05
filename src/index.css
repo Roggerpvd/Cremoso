@@ -199,11 +199,11 @@
 .ticket hr { border: 0; border-top: 1px dashed #000; margin: 5px 0; }
 .ticket table { width: 100%; border-collapse: collapse; }
 .ticket td { vertical-align: top; padding: 1px 0; overflow-wrap: anywhere; }
-.ticket, .ticket * { box-sizing: border-box; max-width: 100%; }
+.ticket, .ticket * { box-sizing: border-box; }
 .ticket img { max-width: none; height: auto; }
 .ticket { break-inside: avoid; page-break-inside: avoid; }
-.ticket table.fixed { table-layout: fixed; }
-.ticket table.fixed col.amt, .ticket table.fixed th.amt { width: 22mm; }
+.ticket table.tbl-fixed { table-layout: fixed; }
+.ticket table.tbl-fixed col.amt, .ticket table.tbl-fixed th.amt { width: 22mm; }
 .ticket .nw { white-space: nowrap; }
 .ticket .note { padding-left: 14px; font-size: 10.5px; }
 .ticket .big { font-size: 14px; font-weight: 700; }
