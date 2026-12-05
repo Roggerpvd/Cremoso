@@ -43,6 +43,7 @@ export interface TableRow {
   capacity: number
   qr_token: string
   is_active: boolean
+  deleted_at?: string | null            // mesa eliminada que conserva su historial
 }
 
 export interface Category {

@@ -1,10 +1,15 @@
-import { APP_NAME } from './brand'
-import { METHOD_LABEL, type PaidGroup, type Receipt, type RestaurantSettings } from './types'
+import { APP_NAME, PHYSIX_LOGO, TICKET_LOGO } from './brand'
+import { buildPreBill, dateTimeIn } from './prebill'
+import { METHOD_LABEL, type Order, type PaidGroup, type Receipt, type RestaurantSettings } from './types'
 import { money, orderPlace, phonePretty, uuid } from './util'
-import { physixLogoEscPos } from './physixLogo'
+import { cachedRaster, loadRaster } from './thermalImage'
 
 const CHANNEL = { internal: 'Caja/Salón', qr: 'QR' } as const
-const LOGO_MARKER = '@@LOGO@@' // se reemplaza por el logo (imagen raster) al armar el payload ESC/POS
+// Marcas de línea que se traducen a comandos ESC/POS al armar el trabajo.
+const LOGO_TOP = '@@LOGO_TOP@@'       // logo del local (imagen)
+const LOGO_BOTTOM = '@@LOGO_BOTTOM@@' // logo PHYSIX (imagen)
+const BIG = '@@BIG@@'                 // línea en negrita y doble altura
+const LOGOS = { [LOGO_TOP]: TICKET_LOGO, [LOGO_BOTTOM]: PHYSIX_LOGO } as const
 const PAPER_COLS = 48 // Fuente A: 48 caracteres aprox. en 80 mm / 72 mm imprimibles
 
 export function isIosDevice(): boolean {
@@ -22,31 +27,72 @@ function toBase64Bytes(bytes: Uint8Array): string {
   return btoa(binary)
 }
 
+/** Las térmicas no interpretan UTF-8: se envía ASCII para que tildes y signos no salgan como símbolos raros. */
+function toPrinterText(text: string): string {
+  return text
+    .replace(/[·•]/g, '-')
+    .replace(/×/g, 'x')
+    .replace(/[¡¿]/g, '')
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^\x20-\x7e]/g, '?')
+}
+
 function buildEscPosPayload(ticketText: string): Uint8Array {
   const encoder = new TextEncoder()
-  // Elimina cualquier salto/espacio accidental antes del primer dato del comprobante.
-  const cleanTicket = ticketText.replace(/\r\n/g, '\n').replace(/^\s+/, '')
-  // El texto se parte en el marcador del logo: texto antes + imagen + texto después.
-  const [before, after = ''] = cleanTicket.split(`${LOGO_MARKER}\n`)
-  const textBefore = encoder.encode(before)
-  const logo = cleanTicket.includes(LOGO_MARKER) ? physixLogoEscPos() : new Uint8Array(0)
-  const textAfter = encoder.encode(after)
-  // ESC @: inicializar; ESC 3 0: espaciado mínimo entre líneas para evitar
-  // que una configuración de interlineado amplia añada altura innecesaria.
-  // ESC a 0: alineación izquierda inicial; después se imprimen los datos sin avance previo.
-  const commands = new Uint8Array([
-    0x1b, 0x40,       // ESC @ - initialize printer
-    0x1b, 0x33, 0x00, // ESC 3 0 - minimum line spacing
-    0x1b, 0x61, 0x00, // ESC a 0 - left alignment
-  ])
-  // Solo avance final para separar el contenido del corte; no se añade feed al inicio.
-  const feed = new Uint8Array([0x0a, 0x0a])
-  const cut = new Uint8Array([0x1d, 0x56, 0x00])
-  const parts = [commands, textBefore, logo, textAfter, feed, cut]
+  const parts: Uint8Array[] = [new Uint8Array([
+    0x1b, 0x40,       // ESC @ - inicializar
+    0x1b, 0x33, 0x1a, // ESC 3 26 - interlineado compacto (con 0, las líneas en blanco no avanzan)
+    0x1b, 0x61, 0x00, // ESC a 0 - alineación izquierda
+  ])]
+  for (const line of ticketText.replace(/\r\n/g, '\n').split('\n')) {
+    if (line === LOGO_TOP || line === LOGO_BOTTOM) {
+      const raster = cachedRaster(LOGOS[line].src)
+      if (raster) parts.push(raster)
+    } else if (line.startsWith(BIG)) {
+      parts.push(
+        new Uint8Array([0x1b, 0x45, 0x01, 0x1d, 0x21, 0x01]), // negrita + doble altura
+        encoder.encode(`${toPrinterText(line.slice(BIG.length))}\n`),
+        new Uint8Array([0x1d, 0x21, 0x00, 0x1b, 0x45, 0x00]),
+      )
+    } else parts.push(encoder.encode(`${toPrinterText(line)}\n`))
+  }
+  // GS V 66 n: avanza hasta la cuchilla (más 3 mm) y corta, para no cortar sobre el pie.
+  parts.push(new Uint8Array([0x1d, 0x56, 0x42, 0x18]))
   const payload = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
   let offset = 0
   for (const part of parts) { payload.set(part, offset); offset += part.length }
   return payload
+}
+
+const loadLogos = () => Promise.all(Object.values(LOGOS).map((l) => loadRaster(l.src, l.widthMm)))
+const logosReady = () => Object.values(LOGOS).every((l) => cachedRaster(l.src))
+// Se preparan por adelantado: así iOS abre BR RawPrinter dentro del mismo toque del botón.
+if (isIosDevice()) void loadLogos().catch(() => undefined)
+
+function openRawPrinter(job: object) {
+  const encoded = toBase64Url(JSON.stringify(job))
+  window.location.href = `thermalprinter://print?v=1&job=${encoded}`
+}
+
+function sendTicket(ticketText: string, copies: number) {
+  openRawPrinter({
+    jobId: uuid(),
+    printerId: 'default',
+    copies: Math.min(20, Math.max(1, Math.floor(copies))),
+    format: 'escpos',
+    dataBase64: toBase64Bytes(buildEscPosPayload(ticketText)),
+  })
+}
+
+/** Envía el texto con sus logos. Devuelve false si hubo que imprimir sin alguna imagen. */
+async function sendWithLogos(ticketText: string, copies: number): Promise<boolean> {
+  let complete = true
+  if (!logosReady()) {
+    try { await loadLogos() } catch (e) { console.warn('No se pudo cargar un logo del ticket', e); complete = false }
+  }
+  sendTicket(ticketText, copies)
+  return complete
 }
 
 function toBase64(text: string): string {
@@ -64,9 +110,11 @@ function toBase64Url(text: string): string {
 }
 
 function wrapText(text: string, width: number): string[] {
+  const indent = /^ */.exec(text)?.[0] ?? '' // se conserva la sangría de notas y columnas
   const clean = text.replace(/\s+/g, ' ').trim()
   if (!clean) return []
   const words = clean.split(' ')
+  width -= indent.length
   const lines: string[] = []
   let line = ''
   for (const w of words) {
@@ -80,7 +128,7 @@ function wrapText(text: string, width: number): string[] {
     }
   }
   if (line) lines.push(line)
-  return lines
+  return lines.map((l) => indent + l)
 }
 
 function centerLine(text: string, width = PAPER_COLS): string[] {
@@ -134,6 +182,7 @@ export function formatPaidTicketForThermal80mm(
   const divider = '-'.repeat(PAPER_COLS)
   const lines: string[] = []
 
+  lines.push(LOGO_TOP)
   lines.push(...centerLine((s.name || APP_NAME).toUpperCase()))
   if (s.legal_name && s.legal_name !== s.name) lines.push(...centerLine(s.legal_name))
   if (s.ruc) lines.push(...centerLine(`RUC ${s.ruc}`))
@@ -192,13 +241,69 @@ export function formatPaidTicketForThermal80mm(
   if (s.receipt_footer) lines.push(...centerLine(s.receipt_footer))
   lines.push(...centerLine('Gracias por su visita!'))
   lines.push(divider)
-  lines.push(LOGO_MARKER)
+  lines.push(LOGO_BOTTOM)
   lines.push(...centerLine('Necesitas un sistema personalizado'))
   lines.push(...centerLine('para tu negocio?'))
   lines.push(...centerLine('Contactanos: 930 561 385'))
-  lines.push('', '', '', '')
+  return lines.join('\n')
+}
+
+export function formatPreBillForThermal80mm(s: RestaurantSettings, orders: Order[], issuedAt: Date): string {
+  const b = buildPreBill(orders)
+  const fmt = (n: number) => money(n, s.currency_symbol)
+  const pct = Math.round(Number(s.tax_rate) * 10000) / 100
+  const divider = '-'.repeat(PAPER_COLS)
+  const strong = '='.repeat(PAPER_COLS)
+  const lines: string[] = [LOGO_TOP]
+  const big = (items: string[]) => lines.push(...items.map((l) => BIG + l))
+
+  lines.push(...centerLine((s.name || APP_NAME).toUpperCase()))
+  lines.push(strong)
+  big(centerLine('*** PRE-CUENTA ***'))
+  lines.push(...centerLine('NO ES COMPROBANTE DE PAGO'))
+  lines.push(strong)
+  big(centerLine(b.place))
+  lines.push(...centerLine(dateTimeIn(s.timezone, issuedAt)))
+  lines.push(...centerLine(`Pedidos ${b.orderNumbers}`))
+  for (const o of b.deliveries) {
+    const tel = o.delivery_phone ? ` - Tel. ${phonePretty(o.delivery_phone)}` : ''
+    lines.push(...wrapText(`${o.delivery_name ?? ''}${tel}`, PAPER_COLS))
+    lines.push(...wrapText(o.delivery_address ?? '', PAPER_COLS))
+    if (o.delivery_reference) lines.push(...wrapText(`Ref.: ${o.delivery_reference}`, PAPER_COLS))
+    if (o.delivery_change_for) lines.push(...wrapText(`Paga con ${fmt(Number(o.delivery_change_for))} - vuelto ${fmt(Math.max(0, Number(o.delivery_change_for) - Number(o.total)))}`, PAPER_COLS))
+  }
+  lines.push(divider)
+  lines.push(...leftRightLine('CANT. DESCRIPCION', 'IMPORTE'))
+  lines.push(divider)
+  const row = (qty: number, name: string, amount: number) => lines.push(...leftRightLine(`${String(qty).padStart(3)}   ${name}`, fmt(amount)))
+  for (const l of b.lines) {
+    row(l.quantity, l.name, l.amount)
+    if (l.quantity > 1) lines.push(`      ${fmt(l.unitPrice)} c/u`)
+    if (l.notes) lines.push(...wrapText(l.notes, PAPER_COLS - 8).map((n) => `      * ${n}`))
+  }
+  if (b.deliveryFee > 0) row(1, 'Envio (delivery)', b.deliveryFee)
+  lines.push(divider)
+  lines.push(...leftRightLine('Subtotal', fmt(b.subtotal)))
+  if (b.discount > 0) lines.push(...leftRightLine('Descuentos', `- ${fmt(b.discount)}`))
+  if (pct > 0) lines.push(...leftRightLine(s.prices_include_tax ? `Incluye IGV ${pct}%` : `IGV ${pct}%`, fmt(b.tax)))
+  lines.push(strong)
+  big(leftRightLine('TOTAL A PAGAR', fmt(b.total)))
+  lines.push(strong)
+  lines.push('', `Nombre: ${'_'.repeat(PAPER_COLS - 8)}`, '', `DNI:    ${'_'.repeat(PAPER_COLS - 8)}`, '')
+  lines.push(...centerLine('Revise su consumo y solicite su comprobante'))
+  lines.push(...centerLine('al pagar en caja.'))
+  lines.push(divider)
+  lines.push(LOGO_BOTTOM)
+  lines.push(...centerLine('Necesitas un sistema personalizado'))
+  lines.push(...centerLine('para tu negocio?'))
+  lines.push(...centerLine('Contactanos: 930 561 385'))
 
   return lines.join('\n')
+}
+
+/** Pre-cuenta en la impresora térmica. Llamar solo en iOS/iPadOS. Devuelve false si salió sin logos. */
+export function printPreBillOnBrRawPrinter(settings: RestaurantSettings, orders: Order[], issuedAt: Date, copies = 1): Promise<boolean> {
+  return sendWithLogos(formatPreBillForThermal80mm(settings, orders, issuedAt), copies)
 }
 
 export function printPaidTicketOnIosBrRawPrinter(
@@ -208,26 +313,13 @@ export function printPaidTicketOnIosBrRawPrinter(
   copies = 1,
 ): boolean {
   if (!isIosDevice()) return false
-
-  const ticketText = formatPaidTicketForThermal80mm(settings, group, receipt)
-  const escposBytes = buildEscPosPayload(ticketText)
-  const job = {
-    jobId: uuid(),
-    printerId: 'default',
-    copies: Math.min(20, Math.max(1, Math.floor(copies))),
-    format: 'escpos',
-    dataBase64: toBase64Bytes(escposBytes),
-  }
-
-  const encoded = toBase64Url(JSON.stringify(job))
-  // Se ejecuta directamente desde el botón pulsado por el usuario en Safari/iOS.
-  window.location.href = `thermalprinter://print?v=1&job=${encoded}`
+  void sendWithLogos(formatPaidTicketForThermal80mm(settings, group, receipt), copies)
   return true
 }
 
 /** Envía un QR como comando nativo ESC/POS (modelo 2) a la impresora predeterminada de BR RawPrinter. */
-export function printQrOnBrRawPrinter(value: string, copies = 1): boolean {
-  if (!value || typeof window === 'undefined') return false
+export function printQrOnBrRawPrinter(value: string, title = '', copies = 1): boolean {
+  if (!value || !isIosDevice()) return false
   const data = new TextEncoder().encode(value)
   if (data.length > 700) throw new Error('El enlace del QR es demasiado largo para imprimirlo')
   const storeLen = data.length + 3
@@ -235,13 +327,15 @@ export function printQrOnBrRawPrinter(value: string, copies = 1): boolean {
   const bytes = new Uint8Array([
     0x1b, 0x40,                         // Inicializar
     0x1b, 0x61, 0x01,                   // Centrar
+    // Título (p. ej. MESA 5) en negrita y tamaño doble, para no confundir los QR
+    ...(title ? [0x1d, 0x21, 0x11, 0x1b, 0x45, 0x01, ...new TextEncoder().encode(`${toPrinterText(title)}\n`), 0x1b, 0x45, 0x00, 0x1d, 0x21, 0x00, 0x0a] : []),
     0x1d, 0x28, 0x6b, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00, // QR modelo 2
     0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43, 0x06,       // Tamaño módulo
     0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x45, 0x31,       // Corrección M
     ...store,
     0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x51, 0x30,       // Imprimir QR
     0x0a, 0x0a,
-    0x1d, 0x56, 0x00,
+    0x1d, 0x56, 0x42, 0x18,             // Avanzar hasta la cuchilla y cortar
   ])
   let binary = ''
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])

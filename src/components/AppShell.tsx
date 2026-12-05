@@ -3,10 +3,10 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { BarChart3, BookOpen, ChefHat, LogOut, Settings, ShoppingCart, Users } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
 import { useSettings } from '../lib/settings'
-import { APP_NAME } from '../lib/brand'
+import { APP_NAME, NAVIDAD } from '../lib/brand'
+import { ChristmasLights, ChristmasTree } from './Navidad'
 import { enableStaffInstall } from '../lib/pwa'
 import { Wordmark } from './ui'
-import { ChristmasLights } from './ChristmasDecor'
 
 const NAV = [
   { to: '/caja', label: 'Caja', icon: ShoppingCart, perms: ['orders.create', 'payments.register'] },
@@ -82,7 +82,8 @@ export function AppShell({ children, dark = false, plain = false, right }: { chi
           </div>
         </div>
       </header>
-      <main key={pathname} className="page-enter flex-1">{children}</main>
+      <main key={pathname} className={`page-enter flex-1 ${NAVIDAD ? 'pb-24' : ''}`}>{children}</main>
+      <ChristmasTree className="xmas-tree-corner" />
     </div>
   )
 }

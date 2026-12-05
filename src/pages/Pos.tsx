@@ -1,5 +1,4 @@
-import { Ticket } from '../components/Ticket'
-import { printNode } from '../components/Print'
+import { PreBillModal } from '../components/PreBillModal'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Banknote, Bike, ChevronDown, Printer, Receipt as ReceiptIcon, CreditCard, Minus, Pencil, Plus, Search, Send, Smartphone, StickyNote, Trash2, X, Landmark, Wallet, Phone, MessageCircle, Truck, Check } from 'lucide-react'
 import { AppShell } from '../components/AppShell'
@@ -729,6 +728,7 @@ function AccountCard({ orders, reload, onEdit, onPaid, defaultOpen }: { orders: 
   const [received, setReceived] = useState('')
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(defaultOpen)
+  const [preview, setPreview] = useState(false)
 
   // Pedidos nuevos de la mesa entran seleccionados
   const seen = useRef(new Set(orders.map((o) => o.id)))
@@ -774,8 +774,9 @@ function AccountCard({ orders, reload, onEdit, onPaid, defaultOpen }: { orders: 
         </span>
       </button>
       {open && (<>
+      {preview && <PreBillModal settings={settings} orders={chosen.length ? chosen : orders} onClose={() => setPreview(false)} />}
       <div className="flex justify-end px-4 pb-2">
-        <button className="btn btn-secondary btn-sm" onClick={() => printNode(<Ticket settings={settings} orders={chosen.length ? chosen : orders} kind="precuenta" />)}><Printer size={13} /> Pre-cuenta</button>
+        <button className="btn btn-secondary btn-sm" onClick={() => setPreview(true)}><Printer size={13} /> Pre-cuenta</button>
       </div>
       <ul className="divide-y divide-slate-100 border-t border-slate-100">
         {orders.map((o) => (

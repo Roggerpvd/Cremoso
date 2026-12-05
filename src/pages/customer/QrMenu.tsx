@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react'
-import { ChristmasLights, ChristmasTree } from '../../components/ChristmasDecor'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { CheckCircle2, Minus, Plus, ShoppingBag, StickyNote, X } from 'lucide-react'
+import { ChristmasLights, ChristmasTree } from '../../components/Navidad'
 import { Loading, Logo, Spinner } from '../../components/ui'
 import { api } from '../../lib/api'
 import { supabase } from '../../lib/supabase'
@@ -194,13 +194,17 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
 
   if (loading) return <Loading />
   if (ended) return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center text-slate-600">
+    <div className="relative flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center text-slate-600">
+      <ChristmasLights />
+      <ChristmasTree />
       <p className="max-w-sm">Tu sesión terminó (por tiempo o porque se pagó la cuenta). Escanea de nuevo el código QR de tu mesa para seguir pidiendo.</p>
       <a href="/menu" className="btn btn-secondary">Ver solo la carta</a>
     </div>
   )
   if (fatal || !info) return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center text-slate-600">
+    <div className="relative flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center text-slate-600">
+      <ChristmasLights />
+      <ChristmasTree />
       <p className="max-w-sm">{fatal || 'No se pudo cargar la carta.'}</p>
       {!readOnly && <a href="/menu" className="btn btn-secondary">Ver solo la carta</a>}
     </div>
@@ -210,24 +214,21 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
 
   return (
     <div className="mx-auto min-h-screen max-w-2xl bg-paper pb-28">
-      
       <header>
-        <ChristmasLights />
         {/* Portada: nombre del local en serif, la taza dibujada y el número de mesa */}
         <div className="relative overflow-hidden px-5 pb-7 pt-9">
+          <ChristmasLights />
+          <ChristmasTree className="absolute bottom-2 right-3 !w-14 sm:right-8 sm:!w-28" />
           <img src="/images/brand/crema.svg" alt="" aria-hidden="true" className="turn-in pointer-events-none absolute -right-14 -top-14 w-48 opacity-30 sm:-right-10 sm:-top-10 sm:w-72 sm:opacity-90" />
-          <div className="relative">
+          <div className="relative pr-14 sm:pr-0">
             <div className="reveal flex items-center gap-2.5 text-slate-700" style={{ '--d': '0ms' } as CSSProperties}>
               <Logo size={22} />
               <span className="text-xs font-semibold uppercase tracking-[0.2em]">{readOnly ? 'La carta' : `Mesa ${info.number}`}</span>
             </div>
-            <h1 className="reveal mt-5 max-w-[14ch] text-[2.6rem] font-bold leading-[1] tracking-[-0.035em] text-slate-900 sm:text-[3.3rem]" style={{ '--d': '80ms' } as CSSProperties}>{info.restaurant}</h1>
+            <h1 className="reveal mt-5 max-w-[14ch] break-words text-[2.6rem] font-bold leading-[1] tracking-[-0.035em] text-slate-900 sm:text-[3.3rem]" style={{ '--d': '80ms' } as CSSProperties}>{info.restaurant}</h1>
             <p className="reveal mt-4 max-w-[21rem] text-slate-600" style={{ '--d': '160ms' } as CSSProperties}>
               {readOnly ? 'La carta de la casa.' : 'Elige lo que quieras, pídelo desde tu mesa y sigue tu pedido aquí.'}
             </p>
-            <div className="reveal mt-3 flex justify-end" style={{ '--d': '220ms' } as CSSProperties}>
-              <ChristmasTree compact />
-            </div>
           </div>
         </div>
 

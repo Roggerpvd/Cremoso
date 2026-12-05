@@ -1,4 +1,3 @@
-import { ChristmasLights, ChristmasTree } from '../components/ChristmasDecor'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Empty, ErrorBox, Field, Loading, Modal, Spinner, Toggle } from '../components/ui'
@@ -36,12 +35,6 @@ export function MenuBoard() {
   return (
     <>
       <div className="mx-auto max-w-5xl space-y-4 p-3 sm:p-5">
-        <section aria-label="Luces navideñas del encabezado">
-          <ChristmasLights />
-        </section>
-        <section className="christmas-tree-panel flex items-center justify-center py-2" aria-label="Decoración navideña">
-          <ChristmasTree compact />
-        </section>
         <div className="flex gap-2">
           {([['products', 'Productos'], ['categories', 'Categorías'], ['promotions', 'Promociones']] as const).map(([k, l]) => (
             <button key={k} onClick={() => setTab(k)} className={`chip ${tab === k ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-300 bg-white'}`}>{l}</button>

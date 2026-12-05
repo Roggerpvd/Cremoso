@@ -12,7 +12,7 @@ import type { usePaidGroups } from '../hooks/usePaidGroups'
 /** Imprime el ticket de consumo de un cobro (con el N.º de boleta si ya se emitió). */
 export function printTicketOf(settings: RestaurantSettings, g: PaidGroup, r: Receipt | null | undefined) {
   if (printPaidTicketOnIosBrRawPrinter(settings, g, r)) return
-  printNode(<Ticket settings={settings} orders={g.orders} kind="consumo" payment={{ method: g.method, reference: g.reference, paid_at: g.paid_at }} boletaRef={r?.sunat_ref ?? null} />)
+  printNode(<Ticket settings={settings} orders={g.orders} payment={{ method: g.method, reference: g.reference, paid_at: g.paid_at }} boletaRef={r?.sunat_ref ?? null} />)
 }
 
 export const placeOf = (g: PaidGroup) => [...new Set(g.orders.map((o) => orderPlace(o)))].join(' / ')

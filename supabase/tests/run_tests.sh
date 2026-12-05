@@ -10,6 +10,8 @@ MIGRATION3="$HERE/../migrations/20260103000000_notable_roles.sql"
 MIGRATION4="$HERE/../migrations/20260104000000_qr_seguridad_y_personal.sql"
 MIGRATION5="$HERE/../migrations/20260105000000_sin_mozo_entrega_cocina.sql"
 MIGRATION6="$HERE/../migrations/20260106000000_delivery.sql"
+MIGRATION7="$HERE/../migrations/20260107000000_edit_delivery_fee.sql"
+MIGRATION8="$HERE/../migrations/20260108000000_eliminar_mesas.sql"
 PGBIN="${PGBIN:-$(dirname "$(ls /usr/lib/postgresql/*/bin/initdb 2>/dev/null | sort -V | tail -1)")}"
 PORT="${PGPORT:-54999}"
 DATA="$(mktemp -d)"
@@ -55,6 +57,12 @@ if grep -q "FAIL\|ERROR" "$HERE/last_run_sin_mozo.log"; then echo "✖ HAY FALLO
 echo "▶ Pruebas de delivery (migración 6)"
 run "$PSQL -d resto -f $HERE/07_delivery_tests.sql" 2>&1 | sed -e 's/^psql:.*NOTICE:  //' -e 's/^NOTICE:  //' | grep -E "PASS|FAIL|===|ERROR" | tee "$HERE/last_run_delivery.log"
 if grep -q "FAIL\|ERROR" "$HERE/last_run_delivery.log"; then echo "✖ HAY FALLOS EN DELIVERY"; exit 1; fi
+echo "▶ Pruebas de eliminar mesas (migraciones 7 y 8)"
+run "$PSQL -d resto -f $MIGRATION7"
+run "$PSQL -d resto -f $MIGRATION8"
+run "$PSQL -d resto -f $MIGRATION8"
+run "$PSQL -d resto -f $HERE/08_delete_table_tests.sql" 2>&1 | sed -e 's/^psql:.*NOTICE:  //' -e 's/^NOTICE:  //' | grep -E "PASS|FAIL|===|ERROR" | tee "$HERE/last_run_mesas.log"
+if grep -q "FAIL\|ERROR:" "$HERE/last_run_mesas.log"; then echo "✖ HAY FALLOS EN MESAS"; exit 1; fi
 echo "▶ Prueba de concurrencia (pgbench): 8 clientes, misma clave y claves distintas"
 run "$PSQL -d resto -f $HERE/02_concurrency_setup.sql"
 OUT=$(run "$PGBIN/pgbench -h /tmp -p $PORT -U postgres -n -c 8 -j 4 -t 25 -f $HERE/02_race_same_request.sql resto" 2>&1)

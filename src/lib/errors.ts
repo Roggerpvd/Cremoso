@@ -2,6 +2,7 @@ import { SUPABASE_URL } from './config'
 // Traduce los códigos de error de la base de datos (RAISE EXCEPTION) y de red a mensajes claros.
 const MESSAGES: Record<string, string> = {
   FORBIDDEN: 'No tienes permiso para realizar esta acción.',
+  TABLE_HAS_OPEN_ORDERS: 'La mesa tiene una cuenta abierta. Cóbrala o cancela sus pedidos antes de eliminarla.',
   INVALID_TABLE: 'La mesa no es válida o está desactivada. Si usas el QR, escanéalo de nuevo.',
   INVALID_ITEMS: 'El pedido tiene productos o cantidades no válidas.',
   INVALID_REQUEST: 'La solicitud no es válida. Inténtalo de nuevo.',

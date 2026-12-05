@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { QRCodeCanvas, QRCodeSVG } from 'qrcode.react'
-import { AlertTriangle, Copy, Download, Pencil, Plus, Printer, RefreshCw } from 'lucide-react'
+import { AlertTriangle, Copy, Download, Pencil, Plus, Printer, RefreshCw, Trash2, CopyPlus } from 'lucide-react'
 import { Empty, ErrorBox, Field, Loading, Modal, Toggle } from '../components/ui'
 import { useToast } from '../components/Toast'
 import { qrBaseUrl, useSettings } from '../lib/settings'
@@ -10,6 +10,7 @@ import { errorMessage } from '../lib/errors'
 import { copyText } from '../lib/util'
 import type { TableRow } from '../lib/types'
 import { printQrOnBrRawPrinter } from '../lib/rawPrinterIos'
+import { printNode } from '../components/Print'
 
 export function TablesBoard() {
   const toast = useToast()
@@ -18,26 +19,41 @@ export function TablesBoard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [edit, setEdit] = useState<Partial<TableRow> | null>(null)
-  const [printing, setPrinting] = useState<TableRow[] | null>(null)
+  const [bulk, setBulk] = useState<{ count: string; capacity: string } | null>(null)
+  const [removing, setRemoving] = useState<TableRow | null>(null)
+  const [busy, setBusy] = useState(false)
   const base = qrBaseUrl(settings)
   const urlOf = (t: TableRow) => `${base}/m/${t.qr_token}`
   const isLocalhost = /localhost|127\.0\.0\.1/.test(base)
 
   const load = useCallback(async () => {
-    try { setTables(await q<TableRow[]>(supabase.from('tables').select('*').order('number'))); setError('') }
+    try { setTables((await q<TableRow[]>(supabase.from('tables').select('*').order('number'))).filter((t) => !t.deleted_at)); setError('') }
     catch (e) { setError(errorMessage(e)) }
     setLoading(false)
   }, [])
   useEffect(() => { void load() }, [load])
 
-  useEffect(() => {
-    if (!printing) return
-    const done = () => setPrinting(null)
-    window.addEventListener('afterprint', done)
-    const t = setTimeout(() => window.print(), 250)
-    return () => { clearTimeout(t); window.removeEventListener('afterprint', done) }
-  }, [printing])
+  const nextNumber = () => Math.max(0, ...tables.map((t) => t.number)) + 1
+  const printSheets = (list: TableRow[]) => printNode(<PrintSheet tables={list} name={settings.name} urlOf={urlOf} />)
 
+  async function addMany() {
+    const count = Number(bulk?.count), capacity = Number(bulk?.capacity)
+    if (!Number.isInteger(count) || count < 1 || count > 50) return toast('Indica cuántas mesas agregar (de 1 a 50)', 'error')
+    if (!Number.isInteger(capacity) || capacity < 1 || capacity > 100) return toast('La capacidad debe estar entre 1 y 100', 'error')
+    setBusy(true)
+    try {
+      const first = nextNumber()
+      await q(supabase.from('tables').insert(Array.from({ length: count }, (_, i) => ({ number: first + i, capacity }))))
+      setBulk(null); await load()
+      toast(count === 1 ? `Mesa ${first} agregada con su QR` : `Mesas ${first} a ${first + count - 1} agregadas con sus QR`)
+    } catch (e) { toast(errorMessage(e), 'error') } finally { setBusy(false) }
+  }
+  async function remove() {
+    if (!removing) return
+    setBusy(true)
+    try { await api.deleteTable(removing.id); toast(`Mesa ${removing.number} eliminada`); setRemoving(null); await load() }
+    catch (e) { toast(errorMessage(e), 'error') } finally { setBusy(false) }
+  }
   async function save() {
     if (!edit?.number || edit.number < 1) return toast('Indica un número de mesa válido', 'error')
     try {
@@ -59,9 +75,10 @@ export function TablesBoard() {
         <div className="mx-auto max-w-6xl space-y-4 p-3 sm:p-5">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="col-title">Mesas y códigos QR</h2>
-            <div className="ml-auto flex gap-2">
-              <button className="btn btn-secondary" disabled={!tables.length} onClick={() => setPrinting(tables.filter((t) => t.is_active))}><Printer size={16} /> Imprimir todos</button>
-              <button className="btn btn-primary" onClick={() => setEdit({ number: (tables.at(-1)?.number ?? 0) + 1, capacity: 4, is_active: true })}><Plus size={16} /> Nueva mesa</button>
+            <div className="ml-auto flex flex-wrap gap-2">
+              <button className="btn btn-secondary" disabled={!tables.length} onClick={() => printSheets(tables.filter((t) => t.is_active))}><Printer size={16} /> Imprimir todos</button>
+              <button className="btn btn-secondary" onClick={() => setBulk({ count: '5', capacity: '4' })}><CopyPlus size={16} /> Agregar varias</button>
+              <button className="btn btn-primary" onClick={() => setEdit({ number: nextNumber(), capacity: 4, is_active: true })}><Plus size={16} /> Nueva mesa</button>
             </div>
           </div>
           {isLocalhost && (
@@ -78,7 +95,7 @@ export function TablesBoard() {
               <p className="mt-1 break-all text-xs text-slate-500">{`${base}/menu`}</p>
               <a className="mt-2 inline-flex text-sm font-semibold text-brand-700 underline" href={`${base}/menu`} target="_blank" rel="noopener noreferrer">Abrir carta directamente</a>
             </div>
-            <button className="btn btn-secondary btn-sm" onClick={() => { printQrOnBrRawPrinter(`${base}/menu`); toast('QR de la carta enviado a BR RawPrinter') }}><Printer size={13} /> Imprimir térmico</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => { if (printQrOnBrRawPrinter(`${base}/menu`)) toast('QR de la carta enviado a BR RawPrinter'); else toast('La impresión térmica del QR solo funciona en iPad/iPhone con BR RawPrinter. Usa «Descargar».', 'info') }}><Printer size={13} /> Imprimir térmico</button>
             <button className="btn btn-secondary btn-sm" onClick={() => {
               const c = document.getElementById('qr-carta') as HTMLCanvasElement | null
               if (!c) return
@@ -101,8 +118,8 @@ export function TablesBoard() {
                   </div>
                   <p className="truncate text-center text-xs text-slate-500">{urlOf(t)}</p>
                   <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                    <button className="btn btn-secondary btn-sm" onClick={() => setPrinting([t])}><Printer size={13} /> Imprimir hoja</button>
-                    <button className="btn btn-secondary btn-sm" onClick={() => { printQrOnBrRawPrinter(urlOf(t)); toast(`QR de mesa ${t.number} enviado a BR RawPrinter`) }}><Printer size={13} /> Térmico</button>
+                    <button className="btn btn-secondary btn-sm" onClick={() => printSheets([t])}><Printer size={13} /> Imprimir hoja</button>
+                    <button className="btn btn-secondary btn-sm" onClick={() => { if (printQrOnBrRawPrinter(urlOf(t), `MESA ${t.number}`)) toast(`QR de mesa ${t.number} enviado a BR RawPrinter`); else toast('La impresión térmica solo funciona en iPad/iPhone. Usa «Imprimir hoja».', 'info') }}><Printer size={13} /> Térmico</button>
                     <button className="btn btn-secondary btn-sm" onClick={() => {
                       const c = document.getElementById(`qr-${t.id}`) as HTMLCanvasElement | null
                       if (!c) return
@@ -110,12 +127,28 @@ export function TablesBoard() {
                     }}><Download size={13} /> PNG</button>
                     <button className="btn btn-secondary btn-sm" onClick={() => copy(t)}><Copy size={13} /> Enlace</button>
                     <button className="btn btn-secondary btn-sm" onClick={() => regen(t)} title="Invalida el QR impreso"><RefreshCw size={13} /> Regenerar</button>
+                    <button className="btn btn-secondary btn-sm text-red-700" onClick={() => setRemoving(t)}><Trash2 size={13} /> Eliminar</button>
                   </div>
                 </div>
               ))}
             </div>
           )}
         </div>
+        {bulk && (
+          <Modal title="Agregar varias mesas" onClose={() => setBulk(null)}
+            footer={<><button className="btn btn-secondary" onClick={() => setBulk(null)}>Cancelar</button><button className="btn btn-primary" disabled={busy} onClick={addMany}>Agregar</button></>}>
+            <div className="space-y-3">
+              <Field label="Cantidad de mesas" hint={`Se numeran desde la mesa ${nextNumber()}. Cada una recibe su propio QR.`}><input className="input" type="number" min={1} max={50} value={bulk.count} onChange={(e) => setBulk({ ...bulk, count: e.target.value })} /></Field>
+              <Field label="Capacidad de cada una"><input className="input" type="number" min={1} max={100} value={bulk.capacity} onChange={(e) => setBulk({ ...bulk, capacity: e.target.value })} /></Field>
+            </div>
+          </Modal>
+        )}
+        {removing && (
+          <Modal title={`Eliminar mesa ${removing.number}`} onClose={() => setRemoving(null)}
+            footer={<><button className="btn btn-secondary" onClick={() => setRemoving(null)}>Cancelar</button><button className="btn btn-primary !border-red-700 !bg-red-700" disabled={busy} onClick={remove}><Trash2 size={15} /> Eliminar mesa</button></>}>
+            <p className="text-sm text-slate-700">Su QR impreso dejará de funcionar y la mesa ya no aparecerá en Caja. Las ventas anteriores se conservan. No se puede deshacer.</p>
+          </Modal>
+        )}
         {edit && (
           <Modal title={edit.id ? `Editar mesa ${edit.number}` : 'Nueva mesa'} onClose={() => setEdit(null)}
             footer={<><button className="btn btn-secondary" onClick={() => setEdit(null)}>Cancelar</button><button className="btn btn-primary" onClick={save}>Guardar</button></>}>
@@ -128,17 +161,14 @@ export function TablesBoard() {
           </Modal>
         )}
       </div>
-      <PrintSheet tables={printing} name={settings.name} urlOf={urlOf} />
     </>
   )
 }
 
-/** Hoja de impresión: solo se ve al imprimir (CSS @media print en index.css). */
-function PrintSheet({ tables, name, urlOf }: { tables: TableRow[] | null; name: string; urlOf: (t: TableRow) => string }) {
-  const ref = useRef<HTMLDivElement>(null)
-  if (!tables) return null
+/** Hojas con el QR de cada mesa. Se imprimen con PrintHost (fuera de la app, que está oculta al imprimir). */
+function PrintSheet({ tables, name, urlOf }: { tables: TableRow[]; name: string; urlOf: (t: TableRow) => string }) {
   return (
-    <div ref={ref} className="print-area hidden print:block">
+    <div className="sheet">
       <div className="grid grid-cols-2 gap-6">
         {tables.map((t) => (
           <div key={t.id} className="print-card flex flex-col items-center rounded-lg border-2 border-slate-800 p-6 text-center">

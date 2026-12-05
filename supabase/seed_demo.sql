@@ -6,7 +6,7 @@
 insert into public.tables (number, name, capacity)
 select n, case when n > 6 then 'Terraza ' || (n - 6) end, case when n % 3 = 0 then 6 else 4 end
 from generate_series(1, 8) n
-on conflict (number) do nothing;
+on conflict do nothing;
 
 insert into public.categories (name, description, sort_order) values
   ('Entradas',   'Para empezar',                 1),

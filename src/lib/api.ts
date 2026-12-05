@@ -91,6 +91,7 @@ export const api = {
   setStaffPassword: (userId: string, password: string) =>
     staffAdmin<{ user_id: string }>({ action: 'set_password', user_id: userId, password }),
   regenerateToken: (tableId: string) => rpc<string>('regenerate_table_token', { p_table_id: tableId }),
+  deleteTable: (tableId: string) => rpc<{ number: number; kept_history: boolean }>('delete_table', { p_table_id: tableId }),
   registerBoleta: (groupId: string, customerName: string, docType: DocType | null, docNumber: string | null, items: BoletaLine[]) =>
     rpc<{ receipt_id: string; total: number; status: string }>('register_boleta', {
       p_group_id: groupId, p_customer_name: customerName, p_doc_type: docType, p_doc_number: docNumber, p_items: items }),

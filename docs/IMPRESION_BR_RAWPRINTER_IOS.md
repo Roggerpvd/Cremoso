@@ -45,3 +45,9 @@ La impresión iOS mediante BR RawPrinter utiliza ESC/POS (no una página A4 ni e
 La impresión convencional del navegador también utiliza página de 80 mm y contenido de 72 mm. La escala final debe permanecer en 100 % / tamaño real; desactivar opciones como «Ajustar a página» si el diálogo de impresión las muestra.
 
 Nota: confirmar con una impresión física el ancho de rollo instalado (58 u 80 mm). Esta configuración está preparada para rollo de 80 mm.
+
+## Pre-cuenta y logos
+- **Caja → cuenta → Pre-cuenta** abre una vista previa. **Imprimir pre-cuenta** envía ESC/POS a BR RawPrinter en iPad/iPhone; en PC o Android abre el diálogo de impresión del navegador. En iOS queda además el botón **AirPrint**.
+- Los logos se leen de `public/images/brand/logonormal.png` (10 mm, arriba) y `physix.png` (25 mm, al final) y se convierten a mapa de bits al imprimir.
+- El texto térmico se envía sin tildes (ASCII) para evitar símbolos raros.
+- El corte usa `GS V 66`, que avanza hasta la cuchilla antes de cortar.

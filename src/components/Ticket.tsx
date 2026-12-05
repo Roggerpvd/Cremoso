@@ -1,4 +1,5 @@
 import { APP_NAME } from '../lib/brand'
+import { PhysixFooter, TicketLogo } from './TicketBrand'
 import { METHOD_LABEL, type Order, type PaymentMethod, type RestaurantSettings } from '../lib/types'
 import { money, orderPlace, phonePretty } from '../lib/util'
 
@@ -7,10 +8,10 @@ export interface TicketPayment { method: PaymentMethod; reference: string | null
 const CHANNEL = { internal: 'Caja/Salón', qr: 'QR' } as const
 
 
-export function Ticket({ settings: s, orders, kind, payment, boletaRef }: {
+/** Ticket final de un cobro. La pre-cuenta tiene su propio formato en PreBill.tsx. */
+export function Ticket({ settings: s, orders, payment, boletaRef }: {
   settings: RestaurantSettings
   orders: Order[]
-  kind: 'precuenta' | 'consumo'
   payment?: TicketPayment | null
   boletaRef?: string | null
 }) {
@@ -25,18 +26,14 @@ export function Ticket({ settings: s, orders, kind, payment, boletaRef }: {
 
   return (
     <div className="ticket">
+      <TicketLogo />
       <h1>{s.name || APP_NAME}</h1>
       {s.legal_name && s.legal_name !== s.name && <div className="c">{s.legal_name}</div>}
-      <img
-        src="/images/brand/logonormal.png"
-        alt="Logo"
-        style={{ display: 'block', width: '10mm', margin: '0 auto 2px' }}
-      />
       {s.ruc && <div className="c">RUC {s.ruc}</div>}
       {s.address && <div className="c">{s.address}</div>}
       {s.phone && <div className="c">Tel. {s.phone}</div>}
       <hr />
-      <div className="c big">{kind === 'precuenta' ? 'PRE-CUENTA' : 'TICKET DE CONSUMO'}</div>
+      <div className="c big">TICKET DE CONSUMO</div>
       <div className="c">{when(payment?.paid_at ?? new Date().toISOString())}</div>
       <div>{tables}</div>
       <hr />
@@ -86,19 +83,11 @@ export function Ticket({ settings: s, orders, kind, payment, boletaRef }: {
       )}
       {boletaRef && <div>Boleta electrónica: <b>{boletaRef}</b></div>}
       <hr />
-      {kind === 'precuenta'
-        ? <div className="warn">PRE-CUENTA · NO ES COMPROBANTE DE PAGO</div>
-        : <div className="c big">Comprobante</div>}
+      <div className="c big">Comprobante</div>
       {s.receipt_footer && <div className="c" style={{ marginTop: 4 }}>{s.receipt_footer}</div>}
       <div className="c" style={{ marginTop: 4 }}>¡Gracias por su visita!</div>
       <hr />
-      <img
-        src="/images/brand/physix.png"
-        alt="Logo"
-        style={{ display: 'block', width: '25mm', margin: '0 auto 2px' }}
-      />
-      <div className="c">¿Necesitas un sistema personalizado para tu negocio?</div>
-      <div className="c"><b>Contáctanos: 930 561 385</b></div>
+      <PhysixFooter />
     </div>
   )
 }

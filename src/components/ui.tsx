@@ -71,7 +71,7 @@ export function Modal({ title, onClose, children, wide = false, footer }: {
     return () => window.removeEventListener('keydown', h)
   }, [close])
   return (
-    <div data-closing={closing} className="modal-overlay fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 p-0] sm:items-center sm:p-4" onMouseDown={close}>
+    <div data-closing={closing} className="modal-overlay fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 p-0 sm:items-center sm:p-4" onMouseDown={close}>
       <div data-closing={closing} className={`modal-panel flex max-h-[92vh] w-full flex-col rounded-t-lg border border-slate-200 bg-panel shadow-[0_18px_44px_-22px_rgba(29,26,21,.5)] sm:rounded-lg ${wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'}`}
         onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div className="flex items-center justify-between border-b border-slate-200/70 px-5 py-3">

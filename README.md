@@ -96,3 +96,6 @@ docs/                  arquitectura, límites, boletas SUNAT, instalación local
 
 
 > Direcciones anteriores: `/comprobantes`, `/seguimiento`, `/delivery` y `/mesas` siguen funcionando y llevan a la vista correspondiente de la pantalla unificada.
+
+## Mesas: agregar y eliminar
+En **Carta → Mesas y QR**: *Nueva mesa*, *Agregar varias* y *Eliminar*. Para eliminar hay que ejecutar una vez en Supabase → SQL Editor el archivo `supabase/migrations/20260108000000_eliminar_mesas.sql`. No se elimina una mesa con cuenta abierta, y las ventas anteriores se conservan.
