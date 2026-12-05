@@ -2,7 +2,6 @@ import type { CSSProperties } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { CheckCircle2, Minus, Plus, ShoppingBag, StickyNote, X } from 'lucide-react'
-import { ChristmasLights, ChristmasTree } from '../../components/Navidad'
 import { Loading, Logo, Spinner } from '../../components/ui'
 import { api } from '../../lib/api'
 import { supabase } from '../../lib/supabase'
@@ -195,16 +194,12 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
   if (loading) return <Loading />
   if (ended) return (
     <div className="relative flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center text-slate-600">
-      <ChristmasLights />
-      <ChristmasTree />
       <p className="max-w-sm">Tu sesión terminó (por tiempo o porque se pagó la cuenta). Escanea de nuevo el código QR de tu mesa para seguir pidiendo.</p>
       <a href="/menu" className="btn btn-secondary">Ver solo la carta</a>
     </div>
   )
   if (fatal || !info) return (
     <div className="relative flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center text-slate-600">
-      <ChristmasLights />
-      <ChristmasTree />
       <p className="max-w-sm">{fatal || 'No se pudo cargar la carta.'}</p>
       {!readOnly && <a href="/menu" className="btn btn-secondary">Ver solo la carta</a>}
     </div>
@@ -217,8 +212,6 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
       <header>
         {/* Portada: nombre del local en serif, la taza dibujada y el número de mesa */}
         <div className="relative overflow-hidden px-5 pb-7 pt-9">
-          <ChristmasLights />
-          <ChristmasTree className="absolute bottom-2 right-3 !w-14 sm:right-8 sm:!w-28" />
           <img src="/images/brand/crema.svg" alt="" aria-hidden="true" className="turn-in pointer-events-none absolute -right-14 -top-14 w-48 opacity-30 sm:-right-10 sm:-top-10 sm:w-72 sm:opacity-90" />
           <div className="relative pr-14 sm:pr-0">
             <div className="reveal flex items-center gap-2.5 text-slate-700" style={{ '--d': '0ms' } as CSSProperties}>

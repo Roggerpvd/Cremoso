@@ -3,8 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { BarChart3, BookOpen, ChefHat, LogOut, Settings, ShoppingCart, Users } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
 import { useSettings } from '../lib/settings'
-import { APP_NAME, NAVIDAD } from '../lib/brand'
-import { ChristmasLights, ChristmasTree } from './Navidad'
+import { APP_NAME } from '../lib/brand'
 import { enableStaffInstall } from '../lib/pwa'
 import { Wordmark } from './ui'
 
@@ -55,7 +54,6 @@ export function AppShell({ children, dark = false, plain = false, right }: { chi
   return (
     <div className={`flex min-h-screen flex-col ${dark ? 'bg-slate-900 text-slate-100' : plain ? 'bg-white' : ''} print:hidden`}>
       <header className={`sticky top-0 z-30 border-b border-slate-200 ${dark ? 'bg-slate-900' : plain ? 'bg-white' : 'bg-paper'}`}>
-        <ChristmasLights />
         <div className="flex items-stretch gap-4 px-3 sm:px-6">
           <div className="hidden items-center sm:flex" title={settings.name}><Wordmark name={APP_NAME} /></div>
           <nav ref={navRef} className="relative flex flex-1 gap-1 overflow-x-auto sm:ml-4" aria-label="Pantallas">
@@ -82,8 +80,7 @@ export function AppShell({ children, dark = false, plain = false, right }: { chi
           </div>
         </div>
       </header>
-      <main key={pathname} className={`page-enter flex-1 ${NAVIDAD ? 'pb-24' : ''}`}>{children}</main>
-      <ChristmasTree className="xmas-tree-corner" />
+      <main key={pathname} className="page-enter flex-1">{children}</main>
     </div>
   )
 }

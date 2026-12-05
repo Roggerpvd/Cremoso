@@ -199,11 +199,11 @@
 .ticket hr { border: 0; border-top: 1px dashed #000; margin: 5px 0; }
 .ticket table { width: 100%; border-collapse: collapse; }
 .ticket td { vertical-align: top; padding: 1px 0; overflow-wrap: anywhere; }
-.ticket, .ticket * { box-sizing: border-box; max-width: 100%; }
+.ticket, .ticket * { box-sizing: border-box; }
 .ticket img { max-width: none; height: auto; }
 .ticket { break-inside: avoid; page-break-inside: avoid; }
-.ticket table.fixed { table-layout: fixed; }
-.ticket table.fixed col.amt, .ticket table.fixed th.amt { width: 22mm; }
+.ticket table.tbl-fixed { table-layout: fixed; }
+.ticket table.tbl-fixed col.amt, .ticket table.tbl-fixed th.amt { width: 22mm; }
 .ticket .nw { white-space: nowrap; }
 .ticket .note { padding-left: 14px; font-size: 10.5px; }
 .ticket .big { font-size: 14px; font-weight: 700; }
@@ -236,17 +236,3 @@
   .sheet img[alt="Logo Cremoso"] { width: 10mm !important; height: auto !important; max-width: none !important; }
   .sheet img[alt="Logo PHYSIX"] { width: 25mm !important; height: auto !important; max-width: none !important; }
 }
-
-/* Navidad (se activa con NAVIDAD en src/lib/brand.ts) */
-.xmas-lights { position: absolute; left: 0; right: 0; top: 0; z-index: 1; display: flex; height: 15px; overflow: hidden; pointer-events: none; }
-.xmas-bulb { position: relative; flex: 0 0 28px; height: 100%; }
-.xmas-bulb::before { content: ""; position: absolute; left: 0; right: 0; top: -5px; height: 9px; border-bottom: 1.5px solid #166534; border-radius: 0 0 50% 50%; }
-.xmas-bulb::after { content: ""; position: absolute; left: 11px; top: 4px; width: 7px; height: 10px; border-radius: 45% 45% 50% 50%; background: var(--c); border-top: 2px solid #3f3f46; box-shadow: 0 1px 7px 1px var(--c); animation: xmas-twinkle 1.8s ease-in-out infinite; animation-delay: inherit; }
-.xmas-tree { display: block; width: 72px; height: auto; pointer-events: none; }
-.xmas-tree-corner { position: fixed; right: 10px; bottom: 8px; z-index: 20; width: 52px; }
-@media (min-width: 768px) { .xmas-tree-corner { width: 84px; right: 16px; } }
-.xmas-bauble { animation: xmas-twinkle 2s ease-in-out infinite; }
-.xmas-star { animation: xmas-glow 2.6s ease-in-out infinite; }
-@keyframes xmas-glow { 0%, 100% { opacity: 1; } 50% { opacity: .75; } }
-@keyframes xmas-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-@media print { .xmas-lights, .xmas-tree { display: none !important; } }

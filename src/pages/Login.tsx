@@ -6,7 +6,6 @@ import { useSettings } from '../lib/settings'
 import { APP_NAME } from '../lib/brand'
 import { Spinner, Wordmark } from '../components/ui'
 import { enableStaffInstall } from '../lib/pwa'
-import { ChristmasLights, ChristmasTree } from '../components/Navidad'
 
 /** Portada: si el local sube public/images/brand/portada.jpg se muestra esa foto; si no, la taza dibujada. */
 function Portada() {
@@ -47,7 +46,6 @@ export default function Login() {
 
   return (
     <div className="relative grid min-h-screen lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-      <ChristmasLights />
       <section className="relative flex flex-col justify-between overflow-hidden px-6 py-8 sm:px-12 lg:px-16">
         {/* en pantallas pequeñas la taza queda detrás del titular, como una marca de agua */}
         <img src="/images/brand/crema.svg" alt="" aria-hidden="true" className="turn-in pointer-events-none absolute -right-28 top-20 w-64 opacity-25 sm:-right-16 sm:w-96 sm:opacity-40 lg:hidden" />
@@ -78,7 +76,6 @@ export default function Login() {
         </div>
 
         <p className="reveal relative pr-20 text-sm text-slate-600" style={d(320)}>{settings.name && settings.name !== APP_NAME ? settings.name : 'Sistema de pedidos'}</p>
-        <ChristmasTree className="absolute bottom-4 right-4 sm:right-8 sm:!w-28" />
       </section>
 
       <aside className="relative hidden overflow-hidden border-l border-slate-200 lg:block"  aria-hidden="true">
