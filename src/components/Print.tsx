@@ -51,9 +51,7 @@ export function PrintHost() {
       t = setTimeout(() => { window.print() }, 120)
     })
     window.addEventListener('afterprint', done, { once: true })
-    // Se vuelve a fijar el papel justo antes de abrir el diálogo (también si se imprime con Ctrl+P).
-    window.addEventListener('beforeprint', setPageRule)
-    return () => { cancelled = true; clearTimeout(t); window.removeEventListener('afterprint', done); window.removeEventListener('beforeprint', setPageRule) }
+    return () => { cancelled = true; clearTimeout(t); window.removeEventListener('afterprint', done) }
   }, [node])
   return node ? createPortal(<div id="print-root" className="print-area"><style id="print-page" />{node}</div>, document.body) : null
 }

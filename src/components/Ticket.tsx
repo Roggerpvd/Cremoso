@@ -49,7 +49,7 @@ export function Ticket({ settings: s, orders, payment, boletaRef }: {
               {o.payment_status !== 'paid' && o.delivery_change_for ? <div>Paga con {fmt(Number(o.delivery_change_for))} · vuelto {fmt(Math.max(0, Number(o.delivery_change_for) - Number(o.total)))}</div> : null}
             </div>
           )}
-          <table className="tbl-fixed"><colgroup><col /><col className="amt" /></colgroup><tbody>
+          <table className="fixed"><colgroup><col /><col className="amt" /></colgroup><tbody>
             {o.order_items.slice().sort((a, b) => a.line_no - b.line_no).map((it) => (
               <tr key={it.id}>
                 <td>
