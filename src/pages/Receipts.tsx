@@ -73,7 +73,7 @@ export default function Receipts() {
                   </div>
                   {r ? <span className={`badge ${r.status === 'issued' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>{r.status === 'issued' ? `Boleta ${r.sunat_ref}` : 'Boleta preparada (falta emitir)'}</span>
                      : <span className="badge bg-slate-100 text-slate-600">Sin boleta</span>}
-                  <button className="btn btn-secondary btn-sm" onClick={() => printNode(<Ticket settings={settings} orders={g.orders} kind="consumo" payment={{ method: g.method, reference: g.reference, paid_at: g.paid_at }} boletaRef={r?.sunat_ref ?? null} />)}><Printer size={14} /> Ticket</button>
+                  <button className="btn btn-secondary btn-sm" onClick={() => printNode(<Ticket settings={settings} orders={g.orders} payment={{ method: g.method, reference: g.reference, paid_at: g.paid_at }} boletaRef={r?.sunat_ref ?? null} />)}><Printer size={14} /> Ticket</button>
                   <button className="btn btn-primary btn-sm" onClick={() => setOpen(g.group_id)}>{r ? <FileText size={14} /> : <ReceiptIcon size={14} />} Boleta</button>
                 </li>
               )
