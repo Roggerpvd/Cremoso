@@ -18,7 +18,7 @@ Al pulsar **Imprimir ticket** en el panel de cobros, RestoPOS crea un trabajo PO
 - `format`: `escpos`.
 - `dataBase64`: bytes ESC/POS codificados en Base64.
 
-Después abre `thermalprinter://print?v=1&job=<Base64URL JSON>` para que BR RawPrinter lo reciba. El ticket se genera para rollo de 80 mm, con un ancho imprimible aproximado de 72 mm y 48 columnas de texto.
+Después abre `thermalprinter://print?v=1&job=<Base64URL JSON>` para que BR RawPrinter lo reciba. El ticket se genera para rollo de 80 mm, con un ancho de texto de 63 mm centrado (42 columnas, con margen de seguridad en el rollo de 80 mm).
 
 ## Consideraciones
 
