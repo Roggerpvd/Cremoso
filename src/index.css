@@ -198,7 +198,13 @@
 .ticket .r { text-align: right; }
 .ticket hr { border: 0; border-top: 1px dashed #000; margin: 5px 0; }
 .ticket table { width: 100%; border-collapse: collapse; }
-.ticket td { vertical-align: top; padding: 1px 0; }
+.ticket td { vertical-align: top; padding: 1px 0; overflow-wrap: anywhere; }
+.ticket, .ticket * { box-sizing: border-box; max-width: 100%; }
+.ticket img { max-width: none; height: auto; }
+.ticket { break-inside: avoid; page-break-inside: avoid; }
+.ticket table.fixed { table-layout: fixed; }
+.ticket table.fixed col.amt, .ticket table.fixed th.amt { width: 22mm; }
+.ticket .nw { white-space: nowrap; }
 .ticket .note { padding-left: 14px; font-size: 10.5px; }
 .ticket .big { font-size: 14px; font-weight: 700; }
 .ticket .warn { border: 1px solid #000; padding: 3px; margin: 4px 0; text-align: center; font-weight: 700; }
@@ -208,6 +214,7 @@
 .prebill th { text-align: left; border-bottom: 1px solid #000; font-size: 10.5px; padding-bottom: 2px; }
 .prebill th.r { text-align: right; }
 .prebill .qty { width: 9mm; }
+.prebill .items td:nth-child(2), .prebill .items th:nth-child(2) { padding-right: 2px; }
 .prebill .nw { white-space: nowrap; padding-left: 4px; }
 .prebill .sub { font-size: 10px; }
 .prebill-title { background: #000; color: #fff; text-align: center; font-size: 17px; font-weight: 700; letter-spacing: .18em; padding: 3px 0; margin: 4px 0 3px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -216,7 +223,8 @@
 .prebill .fill span { flex: 1; border-bottom: 1px solid #000; }
 /* Vista previa en pantalla: simula el papel */
 .ticket-preview { display: flex; justify-content: center; }
-.ticket-preview .ticket { margin: 0; width: 80mm; max-width: 100%; padding: 4mm; border: 1px solid #d4d4d8; box-shadow: 0 6px 18px -10px rgba(0,0,0,.35); }
+/* Mismo ancho de contenido que el papel (72 mm) + 4 mm de margen a cada lado = rollo de 80 mm: el texto salta de línea igual que al imprimir. */
+.ticket-preview .ticket { box-sizing: content-box; margin: 0; width: 72mm; max-width: none; padding: 2mm 4mm; border: 1px solid #d4d4d8; box-shadow: 0 6px 18px -10px rgba(0,0,0,.35); }
 .sheet img { display: block; height: auto; max-width: none; object-fit: contain; }
 .sheet-brand-footer { margin-top: 18px; font-size: 12px; }
 .sheet h1 { font-size: 18px; font-weight: 700; margin: 0 0 4px; }

@@ -27,8 +27,8 @@ export function PreBill({ settings: s, orders, issuedAt }: { settings: Restauran
         </div>
       ))}
       <hr />
-      <table>
-        <thead><tr><th>Cant.</th><th>Descripción</th><th className="r">Importe</th></tr></thead>
+      <table className="fixed items">
+        <thead><tr><th className="qty">Cant.</th><th>Descripción</th><th className="r amt">Importe</th></tr></thead>
         <tbody>
           {b.lines.map((l, i) => (
             <tr key={i}>

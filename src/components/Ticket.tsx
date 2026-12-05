@@ -49,19 +49,19 @@ export function Ticket({ settings: s, orders, payment, boletaRef }: {
               {o.payment_status !== 'paid' && o.delivery_change_for ? <div>Paga con {fmt(Number(o.delivery_change_for))} · vuelto {fmt(Math.max(0, Number(o.delivery_change_for) - Number(o.total)))}</div> : null}
             </div>
           )}
-          <table><tbody>
+          <table className="fixed"><colgroup><col /><col className="amt" /></colgroup><tbody>
             {o.order_items.slice().sort((a, b) => a.line_no - b.line_no).map((it) => (
               <tr key={it.id}>
-                <td colSpan={2}>
+                <td>
                   {it.quantity} × {it.product_name}
                   {it.notes && <div className="note">• {it.notes}</div>}
                   {it.unit_price < it.list_price && <div className="note">(precio lista {fmt(it.list_price)}, promoción)</div>}
                 </td>
-                <td className="r" style={{ whiteSpace: 'nowrap' }}>{fmt(it.line_total)}</td>
+                <td className="r nw">{fmt(it.line_total)}</td>
               </tr>
             ))}
             {o.order_kind === 'delivery' && Number(o.delivery_fee) > 0 && (
-              <tr><td colSpan={2}>Envío (delivery)</td><td className="r" style={{ whiteSpace: 'nowrap' }}>{fmt(Number(o.delivery_fee))}</td></tr>
+              <tr><td>Envío (delivery)</td><td className="r nw">{fmt(Number(o.delivery_fee))}</td></tr>
             )}
           </tbody></table>
           {o.customer_note && <div className="note">Nota: {o.customer_note}</div>}
