@@ -236,3 +236,41 @@
   .sheet img[alt="Logo Cremoso"] { width: 10mm !important; height: auto !important; max-width: none !important; }
   .sheet img[alt="Logo PHYSIX"] { width: 25mm !important; height: auto !important; max-width: none !important; }
 }
+
+
+/* Decoración navideña discreta de CREMOSO: guirnalda iluminada en todos los encabezados */
+.resto-header { position: sticky; isolation: isolate; }
+.holiday-lights {
+  position: absolute; z-index: 2; pointer-events: none;
+  top: 0; left: 0; right: 0; height: 13px; overflow: hidden;
+}
+.holiday-lights::before {
+  content: ""; position: absolute; left: -1%; right: -1%; top: -8px; height: 17px;
+  border-bottom: 1px solid rgba(65, 75, 65, .38); border-radius: 0 0 50% 50%;
+}
+.holiday-bulb {
+  position: absolute; top: 5px; width: 6px; height: 8px; border-radius: 50% 50% 45% 45%;
+  background: #d94b43; box-shadow: 0 0 5px currentColor, 0 0 9px currentColor;
+  animation: holiday-glow 1.8s ease-in-out infinite alternate;
+}
+.holiday-bulb:nth-child(1) { left: 5%; } .holiday-bulb:nth-child(2) { left: 13%; }
+.holiday-bulb:nth-child(3) { left: 21%; } .holiday-bulb:nth-child(4) { left: 29%; }
+.holiday-bulb:nth-child(5) { left: 37%; } .holiday-bulb:nth-child(6) { left: 45%; }
+.holiday-bulb:nth-child(7) { left: 53%; } .holiday-bulb:nth-child(8) { left: 61%; }
+.holiday-bulb:nth-child(9) { left: 69%; } .holiday-bulb:nth-child(10) { left: 77%; }
+.holiday-bulb:nth-child(11) { left: 85%; } .holiday-bulb:nth-child(12) { left: 93%; }
+.holiday-bulb:nth-child(13) { left: 99%; }
+.holiday-bulb.bulb-1 { background: #e5bd55; color: #e5bd55; animation-delay: .35s; }
+.holiday-bulb.bulb-2 { background: #5b9d78; color: #5b9d78; animation-delay: .7s; }
+.holiday-bulb.bulb-3 { background: #dce7ef; color: #dce7ef; animation-delay: 1.05s; }
+.holiday-bulb.bulb-4 { background: #c87979; color: #c87979; animation-delay: 1.4s; }
+.holiday-bulb.bulb-0 { color: #d94b43; }
+.holiday-tree { width: 22px; height: 29px; flex: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.12)); }
+@keyframes holiday-glow { from { opacity: .48; filter: brightness(.82); } to { opacity: 1; filter: brightness(1.25); } }
+@media (max-width: 639px) {
+  .holiday-lights { height: 11px; }
+  .holiday-bulb { width: 5px; height: 7px; top: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holiday-bulb { animation: none; }
+}
