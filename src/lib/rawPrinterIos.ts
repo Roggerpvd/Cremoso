@@ -10,7 +10,8 @@ const LOGO_TOP = '@@LOGO_TOP@@'       // logo del local (imagen)
 const LOGO_BOTTOM = '@@LOGO_BOTTOM@@' // logo PHYSIX (imagen)
 const BIG = '@@BIG@@'                 // línea en negrita y doble altura
 const LOGOS = { [LOGO_TOP]: TICKET_LOGO, [LOGO_BOTTOM]: PHYSIX_LOGO } as const
-const PAPER_COLS = 48 // Fuente A: 48 caracteres aprox. en 80 mm / 72 mm imprimibles
+const PAPER_COLS = 48 // Fuente A: 48 caracteres en 80 mm / 72 mm imprimibles
+const PRINT_DOTS = 576 // 72 mm × 8 puntos/mm (203 dpi); si la impresora tiene menos ancho útil, ella lo recorta
 
 export function isIosDevice(): boolean {
   if (typeof navigator === 'undefined') return false
@@ -40,10 +41,20 @@ function toPrinterText(text: string): string {
 
 function buildEscPosPayload(ticketText: string): Uint8Array {
   const encoder = new TextEncoder()
+  // Se fija todo lo que cambia el tamaño del texto, para que no dependa de cómo venga configurada la
+  // impresora: letra Font A normal (12x24 puntos = 48 columnas en 72 mm), sin negrita, sin subrayado,
+  // sin espacio extra entre letras y con el área de impresión completa (576 puntos = 72 mm) desde el borde.
   const parts: Uint8Array[] = [new Uint8Array([
-    0x1b, 0x40,       // ESC @ - inicializar
-    0x1b, 0x33, 0x1a, // ESC 3 26 - interlineado compacto (con 0, las líneas en blanco no avanzan)
-    0x1b, 0x61, 0x00, // ESC a 0 - alineación izquierda
+    0x1b, 0x40,                         // ESC @ - inicializar
+    0x1b, 0x4d, 0x00,                   // ESC M 0 - Font A (la B es más chica: 64 columnas)
+    0x1d, 0x21, 0x00,                   // GS ! 0 - tamaño normal (1x ancho, 1x alto)
+    0x1b, 0x45, 0x00,                   // ESC E 0 - sin negrita
+    0x1b, 0x2d, 0x00,                   // ESC - 0 - sin subrayado
+    0x1b, 0x20, 0x00,                   // ESC SP 0 - sin espacio extra entre caracteres
+    0x1d, 0x4c, 0x00, 0x00,             // GS L 0 - margen izquierdo 0
+    0x1d, 0x57, PRINT_DOTS & 0xff, PRINT_DOTS >> 8, // GS W - ancho del área de impresión
+    0x1b, 0x33, 0x1a,                   // ESC 3 26 - interlineado compacto (con 0, las líneas en blanco no avanzan)
+    0x1b, 0x61, 0x00,                   // ESC a 0 - alineación izquierda
   ])]
   for (const line of ticketText.replace(/\r\n/g, '\n').split('\n')) {
     if (line === LOGO_TOP || line === LOGO_BOTTOM) {
