@@ -38,16 +38,6 @@ En dispositivos no iOS se conserva la impresión del navegador mediante `window.
 La integración usa el ticket de venta ya generado por RestoPOS; no duplica ni altera el registro del cobro.
 
 
-## Formato del ticket térmico de 80 mm
+## Formato del recibo térmico de 80 mm
 
-La impresión iOS mediante BR RawPrinter utiliza ESC/POS (no una página A4 ni el diálogo de impresión del navegador). Para la ADVANCE ADV-8011N se configura el ancho imprimible de 72 mm sobre rollo de 80 mm, con fuente A de 48 caracteres por línea. El trabajo inicializa la impresora, alinea a la izquierda, alimenta el papel al terminar y envía el comando de corte.
-
-La impresión convencional del navegador también utiliza página de 80 mm y contenido de 72 mm. La escala final debe permanecer en 100 % / tamaño real; desactivar opciones como «Ajustar a página» si el diálogo de impresión las muestra.
-
-Nota: confirmar con una impresión física el ancho de rollo instalado (58 u 80 mm). Esta configuración está preparada para rollo de 80 mm.
-
-## Pre-cuenta y logos
-- **Caja → cuenta → Pre-cuenta** abre una vista previa. **Imprimir pre-cuenta** envía ESC/POS a BR RawPrinter en iPad/iPhone; en PC o Android abre el diálogo de impresión del navegador. En iOS queda además el botón **AirPrint**.
-- Los logos se leen de `public/images/brand/logonormal.png` (10 mm, arriba) y `physix.png` (25 mm, al final) y se convierten a mapa de bits al imprimir.
-- El texto térmico se envía sin tildes (ASCII) para evitar símbolos raros.
-- El corte usa `GS V 66`, que avanza hasta la cuchilla antes de cortar.
+Ver `docs/ACTUALIZACION_TICKETS_Y_PAGOS.md` (secciones 2 a 4). El ticket y la pre-cuenta comparten `src/lib/receiptDoc.ts`; `src/lib/rawPrinterIos.ts` lo convierte a ESC/POS (tabla PC437 con tildes, 42 columnas centradas, logos como mapa de bits, corte con `GS V 66`) y lo envía con `thermalprinter://print?v=1&job=...`.

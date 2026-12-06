@@ -48,6 +48,7 @@ export function PreBill({ settings: s, orders, issuedAt }: { settings: Restauran
       <table><tbody>
         <tr><td>Subtotal</td><td className="r">{fmt(b.subtotal)}</td></tr>
         {b.discount > 0 && <tr><td>Descuentos</td><td className="r">- {fmt(b.discount)}</td></tr>}
+        {b.adjustment !== 0 && <tr><td>{b.adjustment < 0 ? 'Descuento adicional' : 'Ajuste'}</td><td className="r">{b.adjustment < 0 ? '- ' : '+ '}{fmt(Math.abs(b.adjustment))}</td></tr>}
         {pct > 0 && <tr><td>{s.prices_include_tax ? `Incluye IGV ${pct}%` : `IGV ${pct}%`}</td><td className="r">{fmt(b.tax)}</td></tr>}
       </tbody></table>
       <div className="prebill-total"><span>TOTAL A PAGAR</span><span>{fmt(b.total)}</span></div>

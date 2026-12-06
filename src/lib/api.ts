@@ -1,7 +1,7 @@
 import { AppError } from './errors'
 import { supabase } from './supabase'
 import type {
-  BoletaLine, DocType, PaymentMethod, OrderStatus, Profile, PublicOrder, SalesReport, TableInfo,
+  BoletaLine, DeliveryCustomer, DocType, PaymentMethod, OrderStatus, Profile, PublicOrder, SalesReport, TableInfo,
 } from './types'
 
 export interface LineInput { product_id: string; quantity: number; notes?: string }
@@ -68,9 +68,48 @@ export const api = {
     rpc<{ order_id: string; status: OrderStatus }>('set_order_status', { p_order_id: orderId, p_status: status }),
   cancelOrder: (orderId: string, reason?: string) =>
     rpc<{ order_id: string }>('cancel_order', { p_order_id: orderId, p_reason: reason || null }),
+  /** Elimina un pedido sin cobrar (queda registrado como cancelado). Si la base de datos aún no tiene `delete_order`, usa `cancel_order`. */
+  deleteOrder: async (orderId: string, reason?: string): Promise<{ order_id: string }> => {
+    try {
+      return await rpc<{ order_id: string }>('delete_order', { p_order_id: orderId, p_reason: reason || null })
+    } catch (e) {
+      if (/could not find the function|schema cache/i.test(e instanceof Error ? e.message : String(e))) {
+        return rpc<{ order_id: string }>('cancel_order', { p_order_id: orderId, p_reason: reason || 'Eliminado desde Caja' })
+      }
+      throw e
+    }
+  },
   registerPayment: (orderIds: string[], method: PaymentMethod, reference?: string) =>
     rpc<{ group_id: string; total: number; orders: number }>(
       'register_payment', { p_order_ids: orderIds, p_method: method, p_reference: reference || null }),
+  /** Cambia el método (y referencia) de un cobro ya registrado. */
+  updatePaymentMethod: (groupId: string, method: PaymentMethod, reference?: string) =>
+    rpc<{ group_id: string; method: PaymentMethod }>('update_payment_method', { p_group_id: groupId, p_method: method, p_reference: reference || null }),
+  /** Devuelve un cobro a «Por cobrar» (anula el cobro actual y lo conserva como historial) para modificar los pedidos. */
+  reopenPaidGroup: (groupId: string) => rpc<{ group_id: string; orders: number }>('reopen_paid_group', { p_group_id: groupId }),
+  /** Elimina una cobrada: anula el pago y elimina sus pedidos. Si la base aún no tiene `delete_paid_group`, la hace en dos pasos (retornar + eliminar cada pedido). */
+  deletePaidGroup: async (groupId: string, orderIds: string[], reason?: string): Promise<void> => {
+    try {
+      await rpc('delete_paid_group', { p_group_id: groupId, p_reason: reason || null })
+    } catch (e) {
+      if (!/could not find the function|schema cache/i.test(e instanceof Error ? e.message : String(e))) throw e
+      await rpc('reopen_paid_group', { p_group_id: groupId })
+      for (const id of orderIds) await api.deleteOrder(id, reason)
+    }
+  },
+  /** Clientes de delivery ya registrados que coinciden con el celular (desde 3 dígitos) o el nombre (desde 2 letras). */
+  findDeliveryCustomers: async (query: string) => (await rpc<DeliveryCustomer[] | null>('find_delivery_customers', { p_query: query })) ?? [],
+  /** Fija el total de una pre-cuenta (pedidos sin cobrar) o de un ticket (todos los pedidos de un cobro). */
+  adjustOrdersTotal: (orderIds: string[], total: number) =>
+    rpc<{ total: number; changed: boolean; paid?: boolean }>('adjust_orders_total', { p_order_ids: orderIds, p_total: total }),
+  /** Edita los datos del cliente (delivery) y la nota de un pedido, cobrado o no. */
+  updateOrderCustomer: (orderId: string, d: { name: string; phone: string; address: string; reference?: string; changeFor?: number | null; note?: string }) =>
+    rpc<{ order_id: string }>('update_order_customer', {
+      p_order_id: orderId, p_name: d.name, p_phone: d.phone, p_address: d.address, p_reference: d.reference || null,
+      p_change_for: d.changeFor ?? null, p_note: d.note ?? null }),
+  /** Cambia la fecha y hora de un cobro (y el día del pedido en los reportes). */
+  updatePaidDate: (groupId: string, paidAt: string) =>
+    rpc<{ group_id: string; moved: boolean }>('update_paid_date', { p_group_id: groupId, p_paid_at: paidAt }),
   adminUpdateUser: (userId: string, roleId: number | null, fullName: string, active: boolean) =>
     rpc<{ user_id: string }>('admin_update_user', { p_user_id: userId, p_role_id: roleId, p_full_name: fullName, p_is_active: active }),
   createDeliveryOrder: (d: { items: LineInput[]; name: string; phone: string; address: string; reference?: string; fee?: number | null; changeFor?: number | null; note?: string }, requestId: string) =>

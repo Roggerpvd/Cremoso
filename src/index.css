@@ -177,7 +177,7 @@
 @media print {
   body * { visibility: hidden; }
   .print-area, .print-area * { visibility: visible; }
-  .print-area { position: absolute; left: 0; top: 0; width: 100%; }
+  .print-area { position: absolute; left: 0; top: 0; }
   .print-card { break-inside: avoid; page-break-inside: avoid; }
   /* El tamaño de papel se define por tipo de documento más abajo. */
 }
@@ -186,45 +186,35 @@
 /* En pantalla queda fuera de la vista (no «display: none») para poder medir el alto del ticket. */
 #print-root { position: fixed; left: -10000px; top: 0; width: 80mm; visibility: hidden; pointer-events: none; }
 #print-root:has(.sheet) { width: 186mm; }
+/* Recibo impreso: 80 mm en total (76 mm + 2 mm de respiro a cada lado), siempre pegado arriba a la izquierda.
+   El respiro evita que una impresora de hoja corte el primer renglón o las primeras letras con su margen físico. */
+#print-root .receipt { width: 76mm; margin: 0; padding: 2mm; font-size: 11.29px; } /* igual al medir (fuera de pantalla) y al imprimir */
+@page { margin: 0; } /* sin encabezado ni pie del navegador (fecha, título, URL); la boleta A4 fija su propio margen */
 @media print {
   #print-root { position: absolute; left: 0; visibility: visible; }
   /* El resto de la app no ocupa espacio: evita hojas en blanco y metros de papel en el rollo. */
   html:has(#print-root), body:has(> #print-root) { margin: 0; padding: 0; min-height: 0; height: auto; background: #fff; }
   body:has(> #print-root):not(:has(#root .print-area)) > :not(#print-root) { display: none !important; }
+  /* Ticket y pre-cuenta: pegados a la esquina superior izquierda, sin márgenes, a todo el ancho del rollo (80 mm) */
+  #print-root:not(:has(.sheet)) { width: 80mm; top: 0; left: 0; margin: 0; padding: 0; }
 }
-.ticket { width: 68mm; max-width: 68mm; margin: 0 auto; padding: 2mm 0; color: #000; background: #fff; font-family: "Courier New", ui-monospace, monospace; font-size: 11.5px; line-height: 1.35; box-sizing: border-box; }
-.ticket h1 { font-size: 15px; font-weight: 700; text-align: center; margin: 0; }
-.ticket .c { text-align: center; }
-.ticket .r { text-align: right; }
-.ticket hr { border: 0; border-top: 1px dashed #000; margin: 5px 0; }
-.ticket table { width: 100%; border-collapse: collapse; }
-.ticket td { vertical-align: top; padding: 1px 0; overflow-wrap: anywhere; }
-.ticket, .ticket * { box-sizing: border-box; }
-.ticket img { max-width: none; height: auto; }
-.ticket { break-inside: avoid; page-break-inside: avoid; }
-.ticket table.tbl-fixed { table-layout: fixed; }
-.ticket table.tbl-fixed col.amt, .ticket table.tbl-fixed th.amt { width: 22mm; }
-.ticket .nw { white-space: nowrap; }
-.ticket .note { padding-left: 14px; font-size: 10.5px; }
-.ticket .big { font-size: 14px; font-weight: 700; }
-.ticket .warn { border: 1px solid #000; padding: 3px; margin: 4px 0; text-align: center; font-weight: 700; }
-.sheet { width: 186mm; margin: 0 auto; color: #000; background: #fff; font-family: ui-sans-serif, system-ui, Arial, sans-serif; font-size: 13px; }
-/* Pre-cuenta: formato propio, distinto del ticket final */
-.prebill { font-family: Arial, Helvetica, sans-serif; }
-.prebill th { text-align: left; border-bottom: 1px solid #000; font-size: 10.5px; padding-bottom: 2px; }
-.prebill th.r { text-align: right; }
-.prebill .qty { width: 9mm; }
-.prebill .items td:nth-child(2), .prebill .items th:nth-child(2) { padding-right: 2px; }
-.prebill .nw { white-space: nowrap; padding-left: 4px; }
-.prebill .sub { font-size: 10px; }
-.prebill-title { background: #000; color: #fff; text-align: center; font-size: 17px; font-weight: 700; letter-spacing: .18em; padding: 3px 0; margin: 4px 0 3px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.prebill-total { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; border: 2px solid #000; padding: 5px 6px; margin: 6px 0 10px; font-size: 15px; font-weight: 700; }
-.prebill .fill { display: flex; gap: 4px; margin-top: 10px; }
-.prebill .fill span { flex: 1; border-bottom: 1px solid #000; }
-/* Vista previa en pantalla: simula el papel */
+/* Recibo térmico (ticket de consumo y pre-cuenta): 42 columnas de 1,5 mm = 63 mm, centradas en el rollo de 80 mm.
+   Es el mismo corte de líneas que se envía a la impresora (ESC/POS), así lo que se ve es lo que sale. */
+.receipt { width: 42ch; margin: 0 auto; padding: 2mm 0; color: #000; background: #fff; font-family: "Courier New", ui-monospace, Menlo, monospace; font-size: 9.45px; line-height: 1.3; box-sizing: content-box; break-inside: avoid; page-break-inside: avoid; -webkit-text-size-adjust: 100%; }
+.receipt * { box-sizing: border-box; }
+.receipt .rl { white-space: pre; min-height: 1.3em; }
+.receipt .rl-c { text-align: center; }
+.receipt .rl-b, .receipt .rl-big, .receipt .rl-huge, .receipt b { font-weight: 700; }
+.receipt .rl-big { height: 2.6em; display: flex; align-items: center; }
+.receipt .rl-big.rl-c { justify-content: center; }
+.receipt .rl-big > span { display: inline-block; transform: scaleY(2); transform-origin: left center; }
+.receipt .rl-big.rl-c > span { transform-origin: center; }
+.receipt .rl-huge { font-size: 2em; line-height: 1.2; }
+.receipt img.rc-logo { display: block; height: auto; max-width: none; margin: 0 auto 2mm; }
+/* Vista previa en pantalla: el mismo recibo, ampliado para leerlo */
 .ticket-preview { display: flex; justify-content: center; }
-/* Mismo ancho de contenido que el papel (68 mm) + 6 mm de margen a cada lado = rollo de 80 mm: el texto salta de línea igual que al imprimir. */
-.ticket-preview .ticket { box-sizing: content-box; margin: 0; width: 68mm; max-width: none; padding: 2mm 6mm; border: 1px solid #d4d4d8; box-shadow: 0 6px 18px -10px rgba(0,0,0,.35); }
+.ticket-preview .receipt { zoom: 1.35; margin: 0; padding: 2mm 5mm; border: 1px solid #d4d4d8; box-shadow: 0 6px 18px -10px rgba(0,0,0,.35); }
+.sheet { width: 186mm; margin: 0 auto; color: #000; background: #fff; font-family: ui-sans-serif, system-ui, Arial, sans-serif; font-size: 13px; }
 .sheet img { display: block; height: auto; max-width: none; object-fit: contain; }
 .sheet-brand-footer { margin-top: 18px; font-size: 12px; }
 .sheet h1 { font-size: 18px; font-weight: 700; margin: 0 0 4px; }

@@ -19,7 +19,8 @@ export function usePaidGroups(date: string) {
       const start = new Date(`${date}T00:00:00`)
       const end = new Date(start); end.setDate(end.getDate() + 1)
       const rows = await q<PayRow[]>(supabase.from('payments')
-        .select('id, group_id, method, amount, reference, paid_at, orders(id, order_number, table_id, channel, order_kind, delivery_name, delivery_phone, delivery_address, delivery_reference, delivery_fee, delivery_change_for, driver_name, dispatched_at, status, payment_status, customer_note, subtotal, discount_total, tax_amount, total, created_at, preparing_at, ready_at, delivered_at, paid_at, tables(number, name), order_items(*))')
+        .select('id, group_id, method, amount, reference, paid_at, orders(id, order_number, table_id, channel, order_kind, delivery_name, delivery_phone, delivery_address, delivery_reference, delivery_fee, delivery_change_for, driver_name, dispatched_at, status, payment_status, customer_note, subtotal, discount_total, tax_amount, total, total_adjustment, created_at, preparing_at, ready_at, delivered_at, paid_at, tables(number, name), order_items(*))')
+        .is('voided_at', null)
         .gte('paid_at', start.toISOString()).lt('paid_at', end.toISOString()).order('paid_at', { ascending: false }).limit(500))
       const m = new Map<string, PaidGroup>()
       for (const r of rows) {

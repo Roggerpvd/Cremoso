@@ -28,6 +28,7 @@ export function buildPreBill(orders: Order[]) {
     subtotal: sum('subtotal'),
     discount: sum('discount_total'),
     tax: sum('tax_amount'),
+    adjustment: round(sorted.reduce((t, o) => t + Number(o.total_adjustment ?? 0), 0)),
     total: sum('total'),
   }
 }

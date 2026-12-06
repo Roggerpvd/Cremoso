@@ -1,10 +1,12 @@
 import { PreBillModal } from '../components/PreBillModal'
+import { AdjustTotalModal } from '../components/AdjustTotalModal'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Banknote, Bike, ChevronDown, Printer, Receipt as ReceiptIcon, CreditCard, Minus, Pencil, Plus, Search, Send, Smartphone, StickyNote, Trash2, X, Landmark, Wallet, Phone, MessageCircle, Truck, Check } from 'lucide-react'
+import { Banknote, Bike, ChevronDown, Printer, Receipt as ReceiptIcon, CreditCard, Minus, Pencil, Plus, Search, Send, Smartphone, StickyNote, Trash2, X, Landmark, Wallet, Phone, MessageCircle, Truck, Check, Calculator } from 'lucide-react'
 import { AppShell } from '../components/AppShell'
 import { ChannelBadge, ConnectionPill, Empty, ErrorBox, Loading, Modal, StatusBadge } from '../components/ui'
 import { BoletaModal } from '../components/BoletaModal'
-import { PaidPanel, placeOf, printTicketOf } from '../components/PaidPanel'
+import { PaperSelect } from '../components/Print'
+import { PaidPanel, PaymentMethodModal, placeOf, printTicketOf } from '../components/PaidPanel'
 import { usePaidGroups } from '../hooks/usePaidGroups'
 import { useAuth } from '../auth/AuthProvider'
 import { useMenu } from '../hooks/useMenu'
@@ -15,8 +17,8 @@ import { supabase } from '../lib/supabase'
 import { api, q } from '../lib/api'
 import { errorCode, errorMessage } from '../lib/errors'
 import { imageUrl } from '../lib/image'
-import { beep, orderPlace, tableLabel, todayISO, uuid } from '../lib/util'
-import { METHOD_LABEL, type CartLine, type MenuProduct, type Order, type PaidGroup, type PaymentMethod, type Receipt, type TableRow } from '../lib/types'
+import { beep, orderPlace, phonePretty, tableLabel, todayISO, uuid } from '../lib/util'
+import { METHOD_LABEL, type CartLine, type DeliveryCustomer, type MenuProduct, type Order, type PaidGroup, type PaymentMethod, type Receipt, type TableRow } from '../lib/types'
 export default function Pos() {
   const { can } = useAuth()
   const { fmt } = useSettings()
@@ -34,6 +36,7 @@ export default function Pos() {
   const [boletaFor, setBoletaFor] = useState<string | null>(null)
   const [dialog, setDialog] = useState<string | null>(null)       // cobro recién registrado
   const [pending, setPending] = useState<string | null>(null)
+  const [methodFor, setMethodFor] = useState<string | null>(null)
   const unpaid = ord.orders.filter((o) => o.payment_status === 'unpaid')
 
   // Tras cobrar: se recarga la lista de hoy y se abre el diálogo con las opciones de ticket y boleta
@@ -48,6 +51,9 @@ export default function Pos() {
 
   const dialogGroup = paid.groups.find((g) => g.group_id === dialog) ?? null
   const boletaGroup = paid.groups.find((g) => g.group_id === boletaFor) ?? null
+  const methodGroup = paid.groups.find((g) => g.group_id === methodFor) ?? null
+  // Tras «Retornar para editar»: los pedidos vuelven a Por cobrar, listos para editarse.
+  const onReopened = useCallback(() => { setSide('abiertas'); setMobile('cuentas'); setDialog(null); void ord.reload(); void paid.reload() }, [ord, paid])
   const tab = (on: boolean) => `-mb-px border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${on ? 'border-brand-600 text-slate-900' : 'border-transparent text-slate-600 hover:text-slate-900'}`
 
   return (
@@ -77,7 +83,7 @@ export default function Pos() {
               {ord.loading ? <Loading /> : ord.error ? <div className="p-4"><ErrorBox text={ord.error} onRetry={ord.reload} /></div>
                 : <Accounts orders={unpaid} reload={ord.reload} onEdit={(o) => { setEditing(o); setMobile('pedido') }} onPaid={onPaid} />}
             </>
-          ) : <PaidPanel date={date} setDate={setDate} paid={paid} highlight={dialog} onBoleta={setBoletaFor} />}
+          ) : <PaidPanel date={date} setDate={setDate} paid={paid} highlight={dialog} onBoleta={setBoletaFor} onReopened={onReopened} />}
         </aside>
 
         {/* DERECHA: tomar pedidos */}
@@ -97,8 +103,10 @@ export default function Pos() {
               <div className="text-2xl font-bold">{fmt(dialogGroup.total)}</div>
               <div className="text-sm text-slate-600">{placeOf(dialogGroup)} · {METHOD_LABEL[dialogGroup.method]} · pedidos {dialogGroup.orders.map((o) => `#${o.order_number}`).join(', ')}</div>
             </div>
+            <PaperSelect />
             <div className="grid gap-2 sm:grid-cols-2">
               <PrintTicketButton group={dialogGroup} receipt={paid.receipts.get(dialogGroup.group_id)} />
+              {can('payments.register') && <button className="btn btn-secondary btn-lg" onClick={() => setMethodFor(dialogGroup.group_id)}>Editar método de pago</button>}
               <button className="btn btn-primary btn-lg" onClick={() => { setBoletaFor(dialogGroup.group_id); setDialog(null) }}>
                 <ReceiptIcon size={18} /> {paid.receipts.get(dialogGroup.group_id) ? 'Ver boleta' : 'Preparar boleta'}
               </button>
@@ -107,6 +115,7 @@ export default function Pos() {
           </div>
         </Modal>
       )}
+      {methodGroup && <PaymentMethodModal group={methodGroup} onClose={() => setMethodFor(null)} onSaved={paid.reload} />}
       {boletaGroup && <BoletaModal key={`${boletaGroup.group_id}:${paid.receipts.get(boletaGroup.group_id)?.status ?? 'none'}`} group={boletaGroup} receipt={paid.receipts.get(boletaGroup.group_id) ?? null} onClose={() => setBoletaFor(null)} onChanged={paid.reload} />}
     </AppShell>
   )
@@ -118,6 +127,42 @@ function PrintTicketButton({ group, receipt }: { group: PaidGroup; receipt: Rece
 }
 
 /* ------------------------------------------------------------------ */
+/** Clientes de delivery ya registrados que coinciden con lo que se escribe (celular desde 3 dígitos o nombre desde 2 letras). */
+function useCustomerSearch(query: string, enabled: boolean) {
+  const [list, setList] = useState<DeliveryCustomer[]>([])
+  useEffect(() => {
+    const t = query.trim()
+    const ok = enabled && (t.replace(/\D/g, '').length >= 3 || (/\p{L}/u.test(t) && t.length >= 2))
+    if (!ok) { setList([]); return }
+    let alive = true
+    const id = window.setTimeout(() => {
+      api.findDeliveryCustomers(t).then((r) => { if (alive) setList(r) }).catch(() => { if (alive) setList([]) })
+    }, 250)
+    return () => { alive = false; window.clearTimeout(id) }
+  }, [query, enabled])
+  return list
+}
+
+const phoneDigits = (p: string) => { const d = p.replace(/\D/g, ''); return d.length === 11 && d.startsWith('51') ? d.slice(2) : d }
+
+function CustomerSuggestions({ list, onPick }: { list: DeliveryCustomer[]; onPick: (c: DeliveryCustomer) => void }) {
+  if (!list.length) return null
+  return (
+    <ul className="absolute left-0 right-0 z-20 mt-1 max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-md border border-slate-300 bg-white shadow-lg" role="listbox" aria-label="Clientes registrados">
+      {list.map((c) => (
+        <li key={c.phone}>
+          {/* onMouseDown (no onClick): se elige antes de que el campo pierda el foco y cierre la lista */}
+          <button type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50" onMouseDown={(e) => { e.preventDefault(); onPick(c) }}>
+            <span className="flex items-center justify-between gap-2"><b className="min-w-0 truncate">{c.name}</b><span className="shrink-0 text-xs text-slate-600">{phonePretty(c.phone)}</span></span>
+            <span className="block truncate text-xs text-slate-600">{c.address}{c.reference ? ` · ${c.reference}` : ''}</span>
+            <span className="block text-xs text-brand-700">{c.orders_count} pedido{c.orders_count === 1 ? '' : 's'} · último {new Date(c.last_order_at).toLocaleDateString('es-PE')}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function NewOrder({ orders, editing, onDone, onCancelEdit }: {
   orders: Order[]; editing: Order | null; onDone: () => void; onCancelEdit: () => void
 }) {
@@ -131,6 +176,17 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
   const emptyDlv = { name: '', phone: '', address: '', reference: '', fee: '', changeFor: '' }
   const [dlv, setDlv] = useState(emptyDlv)
   const [editingDeliveryFee, setEditingDeliveryFee] = useState('')
+  const [editDlv, setEditDlv] = useState({ name: '', phone: '', address: '', reference: '' }) // datos del cliente al editar un delivery
+  const [suggestFor, setSuggestFor] = useState<'name' | 'phone' | null>(null)
+  const suggestions = useCustomerSearch(suggestFor === 'phone' ? dlv.phone : suggestFor === 'name' ? dlv.name : '', delivery && !editing && suggestFor !== null)
+  const pickCustomer = (c: DeliveryCustomer) => { setDlv((d) => ({ ...d, name: c.name, phone: c.phone, address: c.address, reference: c.reference ?? '' })); setSuggestFor(null) }
+  // Celular completo y con un único cliente que lo tiene: se completan sus datos solos (si aún no escribieron la dirección).
+  useEffect(() => {
+    if (suggestFor !== 'phone' || suggestions.length !== 1) return
+    const c = suggestions[0]
+    if (phoneDigits(dlv.phone) === c.phone && dlv.address.trim() === '') pickCustomer(c)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [suggestions])
   const feeNum = dlv.fee.trim() === '' ? Number(settings.delivery_fee_default) || 0 : Number(dlv.fee)
   const [lines, setLines] = useState<CartLine[]>([])
   const [note, setNote] = useState('')
@@ -144,12 +200,21 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
   }, [toast])
 
   // Al editar un pedido, precargar sus líneas
+  const loadedEdit = useRef<string | null>(null)
   useEffect(() => {
-    if (!editing) return
+    if (!editing) { loadedEdit.current = null; return }
+    if (loadedEdit.current === editing.id) {
+      // La carta cambió (o terminó de cargar) mientras se edita: se refrescan los datos de los productos
+      // sin perder los que ya se agregaron o quitaron.
+      setLines((ls) => ls.map((l) => { const p = menu.products.find((x) => x.id === l.product.id); return p ? { ...l, product: p } : l }))
+      return
+    }
+    loadedEdit.current = editing.id
     setTableId(editing.table_id ?? '')
     setNoTable(!editing.table_id && editing.order_kind !== 'delivery')
     setDelivery(editing.order_kind === 'delivery')
     setEditingDeliveryFee(String(editing.delivery_fee ?? 0))
+    setEditDlv({ name: editing.delivery_name ?? '', phone: editing.delivery_phone ?? '', address: editing.delivery_address ?? '', reference: editing.delivery_reference ?? '' })
     setNote(editing.customer_note ?? '')
     setLines(editing.order_items.slice().sort((a, b) => a.line_no - b.line_no).map((it) => {
       const p = menu.products.find((x) => x.id === it.product_id)
@@ -163,6 +228,10 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing?.id, menu.products.length])
 
+  const { can } = useAuth()
+  const [quick, setQuick] = useState('')
+  // Productos con los que ya contaba el pedido al abrir la edición: lo demás se marca como «nuevo».
+  const originalIds = useMemo(() => new Set((editing?.order_items ?? []).map((it) => it.product_id)), [editing])
   const touch = () => { requestId.current = uuid() } // cambia el contenido → nueva clave de idempotencia
   const occupied = useMemo(() => new Set(orders.filter((o) => o.payment_status === 'unpaid' && o.table_id).map((o) => o.table_id as string)), [orders])
 
@@ -181,6 +250,27 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
   const setQty = (id: string, d: number) => { touch(); setLines((ls) => ls.map((l) => (l.product.id === id ? { ...l, quantity: Math.max(0, Math.min(99, l.quantity + d)) } : l)).filter((l) => l.quantity > 0)) }
   const setLineNote = (id: string, v: string) => { touch(); setLines((ls) => ls.map((l) => (l.product.id === id ? { ...l, notes: v.slice(0, 200) } : l))) }
   const remove = (id: string) => { touch(); setLines((ls) => ls.filter((l) => l.product.id !== id)) }
+
+  // Buscador para agregar un producto más al pedido en edición (además de tocar la carta)
+  const quickMatches = useMemo(() => {
+    const t = quick.trim().toLowerCase()
+    if (!t) return []
+    return menu.products.filter((p) => p.is_available && p.name.toLowerCase().includes(t)).slice(0, 6)
+  }, [menu.products, quick])
+  const addQuick = (p: MenuProduct) => { add(p); setQuick('') }
+
+  async function deleteEditing() {
+    if (!editing || busy) return
+    if (!window.confirm(`¿Eliminar el pedido #${editing.order_number} (${orderPlace(editing)})?\nSe quitará de la cuenta y de cocina. Esta acción no se puede deshacer.`)) return
+    setBusy(true)
+    try {
+      await api.deleteOrder(editing.id)
+      toast(`Pedido #${editing.order_number} eliminado`, 'info')
+      reset()
+      onDone()
+    } catch (e) { toast(errorMessage(e), 'error') }
+    finally { setBusy(false) }
+  }
 
   const subtotal = lines.reduce((s, l) => s + l.product.price * l.quantity, 0)
   const total = lines.reduce((s, l) => s + l.product.final_price * l.quantity, 0)
@@ -202,11 +292,20 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
     if (editing?.order_kind === 'delivery') {
       const fee = Number(editingDeliveryFee)
       if (!Number.isFinite(fee) || fee < 0 || fee > 200) { setBusy(false); return toast('El costo de delivery debe estar entre 0 y 200', 'error') }
+      if (editDlv.name.trim().length < 2) { setBusy(false); return toast('Escribe el nombre del cliente', 'error') }
+      if (editDlv.phone.replace(/\D/g, '').length < 6) { setBusy(false); return toast('Escribe un teléfono válido', 'error') }
+      if (editDlv.address.trim().length < 5) { setBusy(false); return toast('Escribe la dirección de entrega', 'error') }
     }
     try {
       if (editing) {
         await api.replaceOrderItems(editing.id, items, note)
-        if (editing.order_kind === 'delivery') await api.updateDeliveryFee(editing.id, Number(editingDeliveryFee))
+        if (editing.order_kind === 'delivery') {
+          await api.updateDeliveryFee(editing.id, Number(editingDeliveryFee))
+          const orig = { name: editing.delivery_name ?? '', phone: editing.delivery_phone ?? '', address: editing.delivery_address ?? '', reference: editing.delivery_reference ?? '' }
+          if (JSON.stringify(orig) !== JSON.stringify({ name: editDlv.name, phone: editDlv.phone, address: editDlv.address, reference: editDlv.reference })) {
+            await api.updateOrderCustomer(editing.id, { name: editDlv.name.trim(), phone: editDlv.phone.trim(), address: editDlv.address.trim(), reference: editDlv.reference.trim(), note: note.trim() })
+          }
+        }
         toast(`Pedido #${editing.order_number} actualizado`)
       } else if (delivery) {
         const r = await api.createDeliveryOrder({ items, name: dlv.name.trim(), phone: dlv.phone.trim(), address: dlv.address.trim(), reference: dlv.reference.trim(), fee: dlv.fee.trim() === '' ? null : feeNum, changeFor: dlv.changeFor.trim() === '' ? null : Number(dlv.changeFor), note: note.trim() || undefined }, requestId.current)
@@ -286,13 +385,44 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
             <label className="label" htmlFor="edit-delivery-fee">Costo de delivery ({settings.currency_symbol})</label>
             <input id="edit-delivery-fee" className="input" type="number" min="0" max="200" step="0.5" value={editingDeliveryFee} onChange={(e) => setEditingDeliveryFee(e.target.value)} />
             <p className="mt-1 text-xs text-slate-500">El cambio se guarda junto con las modificaciones del pedido.</p>
+            <div className="mt-3 space-y-2.5" aria-label="Datos de entrega">
+              <div><label className="label" htmlFor="ed-name">Cliente</label><input id="ed-name" className="input" maxLength={80} value={editDlv.name} onChange={(e) => setEditDlv({ ...editDlv, name: e.target.value })} /></div>
+              <div><label className="label" htmlFor="ed-phone">Teléfono / WhatsApp</label><input id="ed-phone" className="input" inputMode="tel" maxLength={20} value={editDlv.phone} onChange={(e) => setEditDlv({ ...editDlv, phone: e.target.value })} /></div>
+              <div><label className="label" htmlFor="ed-addr">Dirección</label><input id="ed-addr" className="input" maxLength={200} value={editDlv.address} onChange={(e) => setEditDlv({ ...editDlv, address: e.target.value })} /></div>
+              <div><label className="label" htmlFor="ed-ref">Referencia (opcional)</label><input id="ed-ref" className="input" maxLength={200} value={editDlv.reference} onChange={(e) => setEditDlv({ ...editDlv, reference: e.target.value })} /></div>
+            </div>
           </div>
         )}
         {editing && (
-          <div className="mb-3 flex items-center justify-between rounded-lg bg-amber-50 p-2 text-sm text-amber-800">
-            <span>Editando pedido #{editing.order_number} · {orderPlace(editing)}</span>
-            <button className="btn btn-ghost btn-sm" onClick={() => { reset(); onCancelEdit() }}><X size={14} /> Salir</button>
-          </div>
+          <>
+            <div className="mb-3 flex items-center justify-between rounded-lg bg-amber-50 p-2 text-sm text-amber-800">
+              <span>Editando pedido #{editing.order_number} · {orderPlace(editing)}</span>
+              <button className="btn btn-ghost btn-sm" onClick={() => { reset(); onCancelEdit() }}><X size={14} /> Salir</button>
+            </div>
+            <div className="mb-3">
+              <label className="label" htmlFor="quick-add">Agregar un producto</label>
+              <div className="relative">
+                <Plus size={15} className="absolute left-3 top-3 text-slate-500" />
+                <input id="quick-add" className="input pl-9" placeholder="Escribe el nombre y elige el producto…" autoComplete="off"
+                  value={quick} onChange={(e) => setQuick(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && quickMatches[0]) { e.preventDefault(); addQuick(quickMatches[0]) } }} />
+              </div>
+              {quick.trim() !== '' && (quickMatches.length > 0 ? (
+                <ul className="mt-1 divide-y divide-slate-100 rounded-md border border-slate-300 bg-white" role="listbox" aria-label="Productos encontrados">
+                  {quickMatches.map((p) => (
+                    <li key={p.id}>
+                      <button type="button" className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50" onClick={() => addQuick(p)}>
+                        <span className="min-w-0 truncate">{p.name}</span>
+                        <span className="flex shrink-0 items-center gap-1 font-semibold text-brand-700">{fmt(p.final_price)} <Plus size={14} /></span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="mt-1 text-xs text-slate-600">No hay productos disponibles con ese nombre.</p>)}
+              <p className="mt-1 text-xs text-slate-500">También puedes tocar un producto de la carta para sumarlo.</p>
+              {editing.status !== 'pending' && <p className="mt-1 rounded bg-amber-50 p-2 text-xs text-amber-900">Cocina ya tiene este pedido ({editing.status === 'preparing' ? 'en preparación' : editing.status === 'ready' ? 'listo' : 'entregado'}): un producto agregado aquí no la avisa. Díselo a cocina o hazlo como un pedido nuevo de la misma mesa.</p>}
+            </div>
+          </>
         )}
         {!editing && (
           <div className="mb-4">
@@ -304,8 +434,9 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
             {noTable && <p className="rounded-lg bg-slate-100/70 p-2 text-xs text-slate-600">Pedido sin mesa (para llevar o mostrador). Se cobra por separado desde “Cuentas”.</p>}
             {delivery && (
               <div className="space-y-2.5" aria-label="Datos de entrega">
-                <div><label className="label" htmlFor="dl-name">Cliente</label><input id="dl-name" className="input" maxLength={80} value={dlv.name} onChange={(e) => setDlv({ ...dlv, name: e.target.value })} /></div>
-                <div><label className="label" htmlFor="dl-phone">Teléfono / WhatsApp</label><input id="dl-phone" className="input" inputMode="tel" maxLength={20} placeholder="987 654 321" value={dlv.phone} onChange={(e) => setDlv({ ...dlv, phone: e.target.value })} /></div>
+                <p className="rounded-lg bg-slate-100/70 p-2 text-xs text-slate-600">Escribe el celular (3 dígitos) o el nombre: si el cliente ya pidió antes, elígelo y se completan sus datos.</p>
+                <div className="relative"><label className="label" htmlFor="dl-phone">Teléfono / WhatsApp</label><input id="dl-phone" className="input" inputMode="tel" maxLength={20} placeholder="987 654 321" autoComplete="off" value={dlv.phone} onFocus={() => setSuggestFor('phone')} onBlur={() => setSuggestFor(null)} onChange={(e) => { setSuggestFor('phone'); setDlv({ ...dlv, phone: e.target.value }) }} />{suggestFor === 'phone' && <CustomerSuggestions list={suggestions} onPick={pickCustomer} />}</div>
+                <div className="relative"><label className="label" htmlFor="dl-name">Cliente</label><input id="dl-name" className="input" maxLength={80} autoComplete="off" value={dlv.name} onFocus={() => setSuggestFor('name')} onBlur={() => setSuggestFor(null)} onChange={(e) => { setSuggestFor('name'); setDlv({ ...dlv, name: e.target.value }) }} />{suggestFor === 'name' && <CustomerSuggestions list={suggestions} onPick={pickCustomer} />}</div>
                 <div><label className="label" htmlFor="dl-addr">Dirección</label><input id="dl-addr" className="input" maxLength={200} placeholder="Calle, número, urbanización" value={dlv.address} onChange={(e) => setDlv({ ...dlv, address: e.target.value })} /></div>
                 <div><label className="label" htmlFor="dl-ref">Referencia (opcional)</label><input id="dl-ref" className="input" maxLength={200} placeholder="Frente al parque, casa verde…" value={dlv.reference} onChange={(e) => setDlv({ ...dlv, reference: e.target.value })} /></div>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -336,7 +467,7 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
               <li key={l.product.id} className="py-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <div className={`text-sm font-medium ${l.product.is_available ? '' : 'text-red-700'}`}>{l.product.name}{!l.product.is_available && ' (agotado)'}</div>
+                    <div className={`text-sm font-medium ${l.product.is_available ? '' : 'text-red-700'}`}>{l.product.name}{!l.product.is_available && ' (agotado)'}{editing && !originalIds.has(l.product.id) && <span className="badge ml-1.5 bg-emerald-100 text-emerald-800">nuevo</span>}</div>
                     <div className="text-xs text-slate-600">{fmt(l.product.final_price)} c/u</div>
                   </div>
                   <div className="flex items-center gap-1">
@@ -369,6 +500,9 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
         <button className="btn btn-primary btn-lg mt-3 w-full" disabled={busy || !lines.length || hasUnavailable} onClick={submit}>
           <Send size={18} /> {editing ? 'Guardar cambios' : delivery ? 'Enviar delivery a cocina' : 'Enviar a cocina'}
         </button>
+        {editing && can('orders.cancel') && (
+          <button className="btn btn-secondary mt-2 w-full text-red-700" disabled={busy} onClick={deleteEditing}><Trash2 size={16} /> Eliminar pedido #{editing.order_number}</button>
+        )}
       </aside>
     </div>
   )
@@ -729,6 +863,7 @@ function AccountCard({ orders, reload, onEdit, onPaid, defaultOpen }: { orders: 
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(defaultOpen)
   const [preview, setPreview] = useState(false)
+  const [adjusting, setAdjusting] = useState(false)
 
   // Pedidos nuevos de la mesa entran seleccionados
   const seen = useRef(new Set(orders.map((o) => o.id)))
@@ -754,11 +889,16 @@ function AccountCard({ orders, reload, onEdit, onPaid, defaultOpen }: { orders: 
     finally { setBusy(false) }
   }, [chosen, method, ref, fmt, toast, reload, onPaid])
 
-  async function cancel(o: Order) {
-    const reason = window.prompt(`¿Cancelar el pedido #${o.order_number}? Motivo (opcional):`)
-    if (reason === null) return
-    try { await api.cancelOrder(o.id, reason); toast(`Pedido #${o.order_number} cancelado`, 'info'); await reload() }
-    catch (e) { toast(errorMessage(e), 'error') }
+  const [deleting, setDeleting] = useState<string | null>(null)
+  /** Elimina el pedido: desaparece de Por cobrar, cocina y seguimiento (queda guardado como cancelado). */
+  async function remove(o: Order) {
+    if (deleting) return
+    const items = o.order_items.reduce((n, it) => n + it.quantity, 0)
+    if (!window.confirm(`¿Eliminar el pedido #${o.order_number} (${orderPlace(o)}, ${items} producto${items === 1 ? '' : 's'}, ${fmt(o.total)})?\nSe quitará de la cuenta y de cocina. Esta acción no se puede deshacer.`)) return
+    setDeleting(o.id)
+    try { await api.deleteOrder(o.id); toast(`Pedido #${o.order_number} eliminado`, 'info'); await reload() }
+    catch (e) { toast(errorMessage(e), 'error'); void reload() }
+    finally { setDeleting(null) }
   }
 
   return (
@@ -774,9 +914,10 @@ function AccountCard({ orders, reload, onEdit, onPaid, defaultOpen }: { orders: 
         </span>
       </button>
       {open && (<>
-      {preview && <PreBillModal settings={settings} orders={chosen.length ? chosen : orders} onClose={() => setPreview(false)} />}
+      {preview && <PreBillModal settings={settings} orders={chosen.length ? chosen : orders} onClose={() => setPreview(false)} onEdit={can('orders.edit') ? onEdit : undefined} onAdjustTotal={can('orders.edit') && chosen.length ? () => setAdjusting(true) : undefined} />}
+      {adjusting && chosen.length > 0 && <AdjustTotalModal orders={chosen} onClose={() => setAdjusting(false)} onSaved={reload} />}
       <div className="flex justify-end px-4 pb-2">
-        <button className="btn btn-secondary btn-sm" onClick={() => setPreview(true)}><Printer size={13} /> Pre-cuenta</button>
+        <button className="btn btn-secondary btn-sm" onClick={() => setPreview(true)} title="Ver la vista previa de la pre-cuenta e imprimirla"><Printer size={13} /> Pre-cuenta</button>
       </div>
       <ul className="divide-y divide-slate-100 border-t border-slate-100">
         {orders.map((o) => (
@@ -787,12 +928,13 @@ function AccountCard({ orders, reload, onEdit, onPaid, defaultOpen }: { orders: 
               <StatusBadge status={o.status} /><ChannelBadge channel={o.channel} />
               <span className="ml-auto font-semibold">{fmt(o.total)}</span>
             </div>
+            {Number(o.total_adjustment) !== 0 && <div className="mt-0.5 pl-6 text-xs text-amber-800">Total editado a mano ({Number(o.total_adjustment) < 0 ? '−' : '+'} {fmt(Math.abs(Number(o.total_adjustment)))})</div>}
             <div className="mt-1 pl-6 text-sm text-slate-600">
               {o.order_items.slice().sort((a, b) => a.line_no - b.line_no).map((it) => <div key={it.id}>{it.quantity}× {it.product_name}{it.notes && <span className="text-amber-700"> ({it.notes})</span>}</div>)}
             </div>
             <div className="mt-1 flex gap-1 pl-6">
-              {can('orders.edit') && o.status === 'pending' && <button className="btn btn-ghost btn-sm" onClick={() => onEdit(o)}><Pencil size={13} /> Editar</button>}
-              {can('orders.cancel') && o.status !== 'delivered' && <button className="btn btn-ghost btn-sm text-red-700" onClick={() => cancel(o)}><X size={13} /> Cancelar</button>}
+              {can('orders.edit') && o.status !== 'cancelled' && <button className="btn btn-ghost btn-sm" onClick={() => onEdit(o)}><Pencil size={13} /> Editar</button>}
+              {can('orders.cancel') && o.status !== 'cancelled' && <button className="btn btn-ghost btn-sm text-red-700" disabled={deleting === o.id} onClick={() => remove(o)}><Trash2 size={13} /> Eliminar</button>}
             </div>
           </li>
         ))}
@@ -812,6 +954,7 @@ function AccountCard({ orders, reload, onEdit, onPaid, defaultOpen }: { orders: 
           <button className="btn btn-primary btn-lg w-full" disabled={busy || !chosen.length || (method === 'cash' && change !== null && change < 0)} onClick={pay}>
             Cobrar {fmt(total)}
           </button>
+          {can('orders.edit') && <button className="btn btn-ghost btn-sm w-full" disabled={!chosen.length} onClick={() => setAdjusting(true)}><Calculator size={14} /> Editar total</button>}
         </div>
       )}
       </>)}

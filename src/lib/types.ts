@@ -128,6 +128,7 @@ export interface Order {
   discount_total: number
   tax_amount: number
   total: number
+  total_adjustment: number  // diferencia del total editado a mano respecto al calculado (0 = sin ajuste)
   created_at: string
   preparing_at: string | null
   ready_at: string | null
@@ -234,3 +235,13 @@ export interface PaidGroup {
 
 /** Umbral de SUNAT: por encima de este total la boleta exige documento de identidad del cliente. */
 export const BOLETA_DOC_THRESHOLD = 700
+
+/** Cliente de delivery recordado (se busca por celular o nombre). */
+export interface DeliveryCustomer {
+  phone: string
+  name: string
+  address: string
+  reference: string | null
+  orders_count: number
+  last_order_at: string
+}

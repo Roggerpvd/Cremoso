@@ -1,93 +1,42 @@
-import { APP_NAME } from '../lib/brand'
-import { PhysixFooter, TicketLogo } from './TicketBrand'
-import { METHOD_LABEL, type Order, type PaymentMethod, type RestaurantSettings } from '../lib/types'
-import { money, orderPlace, phonePretty } from '../lib/util'
+import { useMemo } from 'react'
+import { PHYSIX_LOGO, TICKET_LOGO } from '../lib/brand'
+import { buildPreBillDoc, buildTicketDoc, type Line, type TicketPayment } from '../lib/receiptDoc'
+import type { Order, RestaurantSettings } from '../lib/types'
 
-export interface TicketPayment { method: PaymentMethod; reference: string | null; paid_at: string }
+export type { TicketPayment }
 
-const CHANNEL = { internal: 'Caja/Salón', qr: 'QR' } as const
+const LOGOS = { shop: TICKET_LOGO, physix: PHYSIX_LOGO } as const
 
-
-/** Ticket final de un cobro. La pre-cuenta tiene su propio formato en PreBill.tsx. */
-export function Ticket({ settings: s, orders, payment, boletaRef }: {
-  settings: RestaurantSettings
-  orders: Order[]
-  payment?: TicketPayment | null
-  boletaRef?: string | null
-}) {
-  const fmt = (n: number) => money(n, s.currency_symbol)
-  const tz = s.timezone || 'America/Lima'
-  const when = (iso: string) => new Date(iso).toLocaleString('es-PE', { timeZone: tz, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
-  const sorted = orders.slice().sort((a, b) => a.order_number - b.order_number)
-  const sum = (k: 'subtotal' | 'discount_total' | 'tax_amount' | 'total') => sorted.reduce((t, o) => t + Number(o[k]), 0)
-  const total = sum('total'), discount = sum('discount_total'), tax = sum('tax_amount')
-  const tables = [...new Set(sorted.map((o) => orderPlace(o)))].join(' / ')
-  const pct = Math.round(Number(s.tax_rate) * 10000) / 100
-
+/** Dibuja las líneas del recibo tal como saldrán en el rollo de 80 mm (mismo corte de líneas que la térmica). */
+export function ReceiptView({ lines, className = '' }: { lines: Line[]; className?: string }) {
   return (
-    <div className="ticket">
-      <TicketLogo />
-      <h1>{s.name || APP_NAME}</h1>
-      {s.legal_name && s.legal_name !== s.name && <div className="c">{s.legal_name}</div>}
-      {s.ruc && <div className="c">RUC {s.ruc}</div>}
-      {s.address && <div className="c">{s.address}</div>}
-      {s.phone && <div className="c">Tel. {s.phone}</div>}
-      <hr />
-      <div className="c big">TICKET DE CONSUMO</div>
-      <div className="c">{when(payment?.paid_at ?? new Date().toISOString())}</div>
-      <div>{tables}</div>
-      <hr />
-      {sorted.map((o) => (
-        <div key={o.id} style={{ marginBottom: 4 }}>
-          <div><b>Pedido #{o.order_number}</b> · {when(o.created_at).slice(-5)} · {o.order_kind === 'delivery' ? 'Delivery' : CHANNEL[o.channel]}</div>
-          {o.order_kind === 'delivery' && (
-            <div className="note" style={{ margin: '2px 0 4px' }}>
-              <div><b>{o.delivery_name}</b>{o.delivery_phone ? ` · Tel. ${phonePretty(o.delivery_phone)}` : ''}</div>
-              <div>{o.delivery_address}</div>
-              {o.delivery_reference && <div>Ref.: {o.delivery_reference}</div>}
-              {o.driver_name && <div>Repartidor: {o.driver_name}</div>}
-              {o.payment_status !== 'paid' && o.delivery_change_for ? <div>Paga con {fmt(Number(o.delivery_change_for))} · vuelto {fmt(Math.max(0, Number(o.delivery_change_for) - Number(o.total)))}</div> : null}
-            </div>
-          )}
-          <table className="tbl-fixed"><colgroup><col /><col className="amt" /></colgroup><tbody>
-            {o.order_items.slice().sort((a, b) => a.line_no - b.line_no).map((it) => (
-              <tr key={it.id}>
-                <td>
-                  {it.quantity} × {it.product_name}
-                  {it.notes && <div className="note">• {it.notes}</div>}
-                  {it.unit_price < it.list_price && <div className="note">(precio lista {fmt(it.list_price)}, promoción)</div>}
-                </td>
-                <td className="r nw">{fmt(it.line_total)}</td>
-              </tr>
-            ))}
-            {o.order_kind === 'delivery' && Number(o.delivery_fee) > 0 && (
-              <tr><td>Envío (delivery)</td><td className="r nw">{fmt(Number(o.delivery_fee))}</td></tr>
-            )}
-          </tbody></table>
-          {o.customer_note && <div className="note">Nota: {o.customer_note}</div>}
-        </div>
-      ))}
-      <hr />
-      <table><tbody>
-        <tr><td>Subtotal</td><td className="r">{fmt(sum('subtotal'))}</td></tr>
-        {discount > 0 && <tr><td>Descuentos</td><td className="r">- {fmt(discount)}</td></tr>}
-        {pct > 0 && <tr><td>{s.prices_include_tax ? `Incluye IGV/IVA ${pct}%` : `IGV/IVA ${pct}%`}</td><td className="r">{fmt(tax)}</td></tr>}
-        <tr className="big"><td>TOTAL</td><td className="r">{fmt(total)}</td></tr>
-      </tbody></table>
-      {payment && (
-        <>
-          <hr />
-          <div>Pagado con: <b>{METHOD_LABEL[payment.method]}</b></div>
-          {payment.reference && <div>Ref.: {payment.reference}</div>}
-        </>
-      )}
-      {boletaRef && <div>Boleta electrónica: <b>{boletaRef}</b></div>}
-      <hr />
-      <div className="c big">Comprobante</div>
-      {s.receipt_footer && <div className="c" style={{ marginTop: 4 }}>{s.receipt_footer}</div>}
-      <div className="c" style={{ marginTop: 4 }}>¡Gracias por su visita!</div>
-      <hr />
-      <PhysixFooter />
+    <div className={`ticket receipt ${className}`}>
+      {lines.map((l, i) => {
+        if (l.k === 'logo') {
+          const logo = LOGOS[l.which]
+          return <img key={i} className="rc-logo" src={logo.src} alt="" style={{ width: `${logo.widthMm}mm` }} />
+        }
+        if (l.k === 'gap') return <div key={i} className="rl rl-gap" />
+        const [a, b] = l.bold ?? [0, 0]
+        const inner = b > a
+          ? <>{l.text.slice(0, a)}<b>{l.text.slice(a, b)}</b>{l.text.slice(b)}</>
+          : l.text
+        return <div key={i} className={`rl rl-${l.style}${l.align === 'c' ? ' rl-c' : ''}`}><span>{inner}</span></div>
+      })}
     </div>
   )
+}
+
+/** Ticket final de un cobro. */
+export function Ticket({ settings, orders, payment, boletaRef }: {
+  settings: RestaurantSettings; orders: Order[]; payment?: TicketPayment | null; boletaRef?: string | null
+}) {
+  const lines = useMemo(() => buildTicketDoc(settings, orders, payment, boletaRef), [settings, orders, payment, boletaRef])
+  return <ReceiptView lines={lines} />
+}
+
+/** Pre-cuenta: mismo formato que el ticket, para revisar antes de pagar. */
+export function PreBill({ settings, orders, issuedAt }: { settings: RestaurantSettings; orders: Order[]; issuedAt: Date }) {
+  const lines = useMemo(() => buildPreBillDoc(settings, orders, issuedAt), [settings, orders, issuedAt])
+  return <ReceiptView lines={lines} />
 }
