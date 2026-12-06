@@ -186,16 +186,16 @@
 /* En pantalla queda fuera de la vista (no «display: none») para poder medir el alto del ticket. */
 #print-root { position: fixed; left: -10000px; top: 0; width: 80mm; visibility: hidden; pointer-events: none; }
 #print-root:has(.sheet) { width: 186mm; }
-/* Recibo impreso: 80 mm en total (76 mm + 2 mm de respiro a cada lado), siempre pegado arriba a la izquierda.
-   El respiro evita que una impresora de hoja corte el primer renglón o las primeras letras con su margen físico. */
-#print-root .receipt { width: 76mm; margin: 0; padding: 2mm; font-size: 11.29px; } /* igual al medir (fuera de pantalla) y al imprimir */
+/* Recibo impreso: 80 mm en total (76 mm + 2 mm de respiro a cada lado).
+   Se centra dentro del área de impresión tanto en hoja A4 como en rollo térmico. */
+#print-root .receipt { width: 76mm; margin: 0 auto; padding: 2mm; font-size: 11.29px; } /* igual al medir (fuera de pantalla) y al imprimir */
 @page { margin: 0; } /* sin encabezado ni pie del navegador (fecha, título, URL); la boleta A4 fija su propio margen */
 @media print {
   #print-root { position: absolute; left: 0; visibility: visible; }
   /* El resto de la app no ocupa espacio: evita hojas en blanco y metros de papel en el rollo. */
   html:has(#print-root), body:has(> #print-root) { margin: 0; padding: 0; min-height: 0; height: auto; background: #fff; }
   body:has(> #print-root):not(:has(#root .print-area)) > :not(#print-root) { display: none !important; }
-  /* Ticket y pre-cuenta: pegados a la esquina superior izquierda, sin márgenes, a todo el ancho del rollo (80 mm) */
+  /* Ticket y pre-cuenta: centrados en el ancho del rollo (80 mm), sin márgenes de página */
   #print-root:not(:has(.sheet)) { width: 80mm; top: 0; left: 0; margin: 0; padding: 0; }
 }
 /* Recibo térmico (ticket de consumo y pre-cuenta): 42 columnas de 1,5 mm = 63 mm, centradas en el rollo de 80 mm.
