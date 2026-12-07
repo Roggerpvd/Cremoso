@@ -59,7 +59,16 @@ export function AppShell({ children, dark = false, plain = false, right }: { chi
         </div>
         <div className="flex items-stretch gap-4 px-3 pt-2 sm:px-6">
           <div className="flex items-center gap-2" title={settings.name}>
-            <span className="hidden sm:inline-flex"><Wordmark name={APP_NAME} /></span>
+            <div className="hidden sm:flex items-center gap-2">
+              <img
+                src="/images/brand/logonormal.jpg"
+                alt="CREMOSO"
+                className="h-9 w-9 object-contain"
+              />
+              <span className="text-lg font-bold tracking-tight">
+                {APP_NAME}
+              </span>
+            </div>
             <svg className="holiday-tree" viewBox="0 0 28 36" aria-label="Árbol de Navidad" role="img">
               <path d="M14 2 6.5 13h4L4 22h7l-4 8h14l-7-8h7l-6.5-9h4L14 2Z" fill="#1f7a50" />
               <path d="M12 30h4v5h-4z" fill="#8b5a36" />

@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { CheckCircle2, Minus, Plus, ShoppingBag, StickyNote, X } from 'lucide-react'
-import { Loading, Logo, Spinner } from '../../components/ui'
+import { Loading, Spinner } from '../../components/ui'
 import { api } from '../../lib/api'
 import { supabase } from '../../lib/supabase'
 import { errorCode, errorMessage } from '../../lib/errors'
@@ -215,10 +215,14 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
         </div>
         {/* Portada: nombre del local, árbol navideño y número de mesa */}
         <div className="relative overflow-hidden px-5 pb-7 pt-11">
-          <img src="/images/brand/crema.svg" alt="" aria-hidden="true" className="turn-in pointer-events-none absolute -right-14 -top-14 w-48 opacity-30 sm:-right-10 sm:-top-10 sm:w-72 sm:opacity-90" />
+          <img
+            src="/images/brand/logonormal.jpg"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-8 -top-8 w-36 opacity-100 sm:-right-6 sm:-top-6 sm:w-48"
+          />
           <div className="relative pr-14 sm:pr-0">
             <div className="reveal flex items-center gap-2.5 text-slate-700" style={{ '--d': '0ms' } as CSSProperties}>
-              <Logo size={22} />
               <svg className="holiday-tree" viewBox="0 0 28 36" aria-label="Árbol de Navidad" role="img">
                 <path d="M14 2 6.5 13h4L4 22h7l-4 8h14l-7-8h7l-6.5-9h4L14 2Z" fill="#1f7a50" />
                 <path d="M12 30h4v5h-4z" fill="#8b5a36" />
