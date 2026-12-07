@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, FileText, Pencil, Printer, Receipt as ReceiptIcon, Trash2, Undo2, Wallet } from 'lucide-react'
+import { Check, FileText, Pencil, Receipt as ReceiptIcon, Trash2, Undo2, Wallet } from 'lucide-react'
 import { DatePicker } from './DatePicker'
 import { EditPaidModal } from './EditPaidModal'
-import { PaperSelect, printNode } from './Print'
-import { Ticket } from './Ticket'
+import { PaperSelect } from './Print'
+import { TicketPrintButton } from './TicketPrintButton'
 import { useToast } from './Toast'
-import { printPaidTicketOnIosBrRawPrinter } from '../lib/rawPrinterIos'
 import { Empty, ErrorBox, Loading, Modal } from './ui'
 import { api } from '../lib/api'
 import { errorMessage } from '../lib/errors'
@@ -15,12 +14,6 @@ import { useAuth } from '../auth/AuthProvider'
 import { orderPlace, timeHM, todayISO } from '../lib/util'
 import { METHOD_LABEL, type PaidGroup, type PaymentMethod, type Receipt, type RestaurantSettings } from '../lib/types'
 import type { usePaidGroups } from '../hooks/usePaidGroups'
-
-/** Imprime el ticket de consumo de un cobro (con el N.º de boleta si ya se emitió). */
-export function printTicketOf(settings: RestaurantSettings, g: PaidGroup, r: Receipt | null | undefined) {
-  if (printPaidTicketOnIosBrRawPrinter(settings, g, r)) return
-  printNode(<Ticket settings={settings} orders={g.orders} payment={{ method: g.method, reference: g.reference, paid_at: g.paid_at }} boletaRef={r?.sunat_ref ?? null} />)
-}
 
 export const placeOf = (g: PaidGroup) => [...new Set(g.orders.map((o) => orderPlace(o)))].join(' / ')
 
@@ -147,7 +140,7 @@ export function PaidPanel({ date, setDate, paid, highlight, onBoleta, onReopened
                     {r ? <span className={`badge ${r.status === 'issued' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>{r.status === 'issued' ? `Boleta ${r.sunat_ref}` : 'Boleta preparada (falta emitir)'}</span>
                        : <span className="badge bg-slate-100 text-slate-700">Sin boleta</span>}
                     <span className="ml-auto flex flex-wrap justify-end gap-2">
-                      <button className="btn btn-secondary btn-sm" onClick={() => printTicketOf(settings, g, r)}><Printer size={14} /> Ticket</button>
+                      <TicketPrintButton settings={settings} group={g} receipt={r} className="btn btn-secondary btn-sm" label="Ticket" />
                       {can('payments.register') && can('orders.edit') && <button className="btn btn-secondary btn-sm" onClick={() => setEditFor(g.group_id)}><Pencil size={14} /> Editar cobro</button>}
                       {can('payments.register') && <button className="btn btn-secondary btn-sm" onClick={() => setMethodFor(g.group_id)}><Wallet size={14} /> Método de pago</button>}
                       {can('payments.register') && can('orders.edit') && (

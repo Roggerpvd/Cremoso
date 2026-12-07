@@ -1,7 +1,8 @@
 import { APP_NAME } from './brand'
 import { dateTimeIn } from './prebill'
-import { METHOD_LABEL, type Order, type PaymentMethod, type RestaurantSettings } from './types'
+import { METHOD_LABEL, type Order, type PaymentMethod, type RestaurantSettings, type SalesReport } from './types'
 import { money, orderPlace, phonePretty } from './util'
+import { categoryGroups, dmy, hasCategories, pct, reportTotals } from './salesReport'
 
 /**
  * Modelo único del recibo (ticket de consumo y pre-cuenta).
@@ -74,14 +75,15 @@ class Builder {
     return this
   }
 
-  /** Concepto a la izquierda e importe a la derecha, en el ancho exacto del papel. */
-  row(left: string, right: string, style: Style = 'n') {
+  /** Concepto a la izquierda e importe a la derecha, en el ancho exacto del papel. `indent` deja sangría a la izquierda. */
+  row(left: string, right: string, style: Style = 'n', indent = 0) {
     const r = right.trim()
-    const parts = wrap(left, Math.max(8, PAPER_COLS - r.length - 1))
+    const parts = wrap(left, Math.max(8, PAPER_COLS - r.length - 1 - indent))
     if (!parts.length) parts.push({ text: '', start: 0 })
     parts.forEach((p, i) => {
       const last = i === parts.length - 1
-      const text = last ? p.text + ' '.repeat(Math.max(1, PAPER_COLS - p.text.length - r.length)) + r : p.text
+      const base = ' '.repeat(indent) + p.text
+      const text = last ? base + ' '.repeat(Math.max(1, PAPER_COLS - base.length - r.length)) + r : base
       this.lines.push({ k: 'text', text, align: 'l', style })
     })
     return this
@@ -203,6 +205,73 @@ export function buildPreBillDoc(s: Settings, orders: Order[], issuedAt: Date): L
   b.center('su comprobante al pagar en caja.', 'b')
   b.hr()
   footer(b)
+  return b.lines
+}
+
+/**
+ * Reporte final de ventas del período (cierre del día): resumen, ventas por categoría con el detalle de cada producto,
+ * métodos de pago y canales. Mismo ancho (42 columnas) que el ticket, para la boletera de 80 mm.
+ * Sin logos: es un reporte interno y así no gasta papel de más.
+ */
+export function buildSalesReportDoc(s: Settings, d: SalesReport, from: string, to: string, printedAt: Date, opts: { detail?: boolean } = {}): Line[] {
+  const detail = opts.detail !== false
+  const b = new Builder()
+  const fmt = (v: number) => money(v, s.currency_symbol)
+  const groups = categoryGroups(d)
+  const t = reportTotals(d, groups)
+
+  const name = (s.name || APP_NAME).toUpperCase()
+  b.center(name, name.length <= colsOf('huge') ? 'huge' : 'big')
+  if (s.legal_name && s.legal_name !== s.name) b.center(s.legal_name)
+  if (s.ruc) b.center(`RUC ${s.ruc}`)
+  b.hr()
+  b.center('REPORTE FINAL DE VENTAS', 'b')
+  b.center(from === to ? dmy(from) : `Del ${dmy(from)} al ${dmy(to)}`)
+  b.center(`Impreso: ${dateTimeIn(s.timezone, printedAt)}`)
+  b.hr()
+
+  b.row('Pedidos pagados', String(num(d.summary.orders)))
+  b.row('Pedidos cancelados', String(num(d.cancelled)))
+  if (hasCategories(d)) b.row('Unidades vendidas', String(t.units))
+  b.row('Ticket promedio', fmt(num(d.summary.avg_ticket)))
+  if (num(d.summary.discounts) > 0) b.row('Descuentos', fmt(num(d.summary.discounts)))
+  b.hr()
+
+  if (hasCategories(d)) {
+    b.center('VENTAS POR CATEGORÍA', 'b')
+    b.gap()
+    for (const g of groups) {
+      b.row(g.name, fmt(g.total), 'b')
+      b.left(`${g.quantity} u. · ${(pct(g.total, t.items) * 100).toFixed(1)}% de las ventas`, { indent: 2 })
+      if (detail) for (const p of g.products) b.row(`${p.quantity} × ${p.name}`, fmt(p.total), 'n', 2)
+      b.gap()
+    }
+    if (Math.abs(t.other) >= 0.01) b.row('Envío, ajustes y otros', fmt(t.other))
+  } else {
+    b.center('MÁS VENDIDOS', 'b')
+    for (const p of d.top_products) b.row(`${num(p.quantity)} × ${p.name}`, fmt(num(p.total)))
+  }
+  b.hr()
+  b.row('TOTAL VENTAS', fmt(t.total), 'big')
+  b.hr()
+
+  if (d.by_day.length > 1 && d.by_day.length <= 31) {
+    b.center('VENTAS POR DÍA', 'b')
+    for (const r of d.by_day) b.row(`${dmy(r.date)} · ${num(r.orders)} ped.`, fmt(num(r.total)))
+    b.hr()
+  }
+  if (d.by_method.length) {
+    b.center('POR MÉTODO DE PAGO', 'b')
+    for (const m of d.by_method) b.row(`${METHOD_LABEL[m.method] ?? m.method} (${num(m.payments)})`, fmt(num(m.total)))
+    b.hr()
+  }
+  if (d.by_channel.length) {
+    b.center('POR CANAL', 'b')
+    for (const c of d.by_channel) b.row(`${c.channel === 'qr' ? 'Código QR' : 'Interno (personal)'} (${num(c.orders)})`, fmt(num(c.total)))
+    b.hr()
+  }
+  b.center('Fin del reporte')
+  b.gap()
   return b.lines
 }
 

@@ -27,3 +27,10 @@ Después abre `thermalprinter://print?v=1&job=<Base64URL JSON>` para que BR RawP
 - El estado `sent` confirma aceptación del transporte, no que el papel haya salido físicamente.
 - El corte automático usa el comando ESC/POS `GS V 0`. Si la variante concreta de la impresora no tiene cortador automático, retirar ese comando del payload.
 - La impresión de prueba desde BR RawPrinter valida el vínculo Bluetooth de la impresora con la app; aun así, debe hacerse una venta de prueba desde RestoPOS para validar el formato y el flujo completo.
+
+
+## Preparación de logos y centrado
+
+Los botones de ticket y pre-cuenta preparan los logos antes de habilitar la impresión. En iOS, el enlace `thermalprinter://` se abre directamente dentro del toque del usuario; no se intenta abrir BR RawPrinter después de un `await`, porque Safari puede bloquear la apertura del esquema externo.
+
+Los logos se convierten en imágenes ESC/POS de mapa de bits con el ancho imprimible completo (72 mm). El logo se coloca en el centro del bitmap, no depende del comando de centrado del firmware. Esto mantiene el logo del negocio y el logo PHYSIX alineados con el centro del texto.

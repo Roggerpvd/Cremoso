@@ -160,6 +160,10 @@ export interface SalesReport {
   by_method: { method: PaymentMethod; payments: number; total: number }[]
   by_channel: { channel: OrderChannel; orders: number; total: number }[]
   top_products: { name: string; quantity: number; total: number }[]
+  // Desglose por categoría de la carta (migración 20261209000000). Ausentes si esa migración aún no se aplicó.
+  by_category?: { category_id: string; category: string; sort_order: number; quantity: number; total: number }[]
+  by_category_day?: { date: string; category_id: string; quantity: number; total: number }[]
+  by_product?: { category_id: string; name: string; quantity: number; total: number }[]
 }
 
 export interface TableInfo {

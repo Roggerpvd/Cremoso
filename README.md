@@ -15,7 +15,7 @@ Sistema real (no maqueta) de gestión de pedidos: caja/POS, carta digital, QR po
 | `/caja` | Caja | **Todo el cobro en una sola pantalla.** A la izquierda, las **cuentas** (por cobrar y cobradas por fecha) y los pedidos del QR por confirmar; a la derecha, la toma de pedidos (con mesa, sin mesa o delivery). Al pulsar **Cobrar** aparecen las opciones de **ticket** y **boleta**. Ver `docs/BOLETAS_SUNAT.md`. |
 | `/cocina` | Cocina / Salón | **Tres vistas en una pantalla:** *Cocina* (pendiente → en preparación → listo → entregado), *Delivery* (despachar con el repartidor) y *Seguimiento* (todos los pedidos con su estado y canal). Se actualiza sola. |
 | `/carta` | Admin | **Dos vistas en una pantalla:** *Carta* (categorías, productos, precios, foto, agotado y promociones) y *Mesas y QR* (generación e impresión de QR, con regeneración del token). |
-| `/reportes` | Admin / Caja | Ventas por día, producto, canal y medio de pago. |
+| `/reportes` | Admin / Caja | Ventas por día, por categoría (Bebidas, Postres…), producto, canal y medio de pago; filtro por categoría, reporte final para la boletera y Excel (.xlsx) por hojas y columnas. Ver `docs/REPORTE_VENTAS.md`. |
 | `/usuarios`, `/ajustes` | Admin | **Personal y puestos:** crea usuarios con usuario y contraseña y define puestos con sus permisos, todo desde la app (ver `docs/USUARIOS_Y_PUESTOS.md`). Ajustes: nombre del local, IGV, moneda, URL base del QR. |
 
 ## Puesta en marcha (nube gratuita)

@@ -17,6 +17,7 @@ MIGRATION10="$HERE/../migrations/20261205000000_ticket_editing_and_payment_metho
 MIGRATION11="$HERE/../migrations/20261206000000_fix_ticket_editing_and_returns.sql"
 MIGRATION12="$HERE/../migrations/20261207010000_delete_paid_group.sql"
 MIGRATION13="$HERE/../migrations/20261208000000_clientes_delivery_total_fecha.sql"
+MIGRATION14="$HERE/../migrations/20261209000000_reporte_por_categoria.sql"
 PGBIN="${PGBIN:-$(dirname "$(ls /usr/lib/postgresql/*/bin/initdb 2>/dev/null | sort -V | tail -1)")}"
 PORT="${PGPORT:-54999}"
 DATA="$(mktemp -d)"
@@ -85,6 +86,11 @@ run "$PSQL -d resto -f $MIGRATION13"
 run "$PSQL -d resto -f $MIGRATION13"
 run "$PSQL -d resto -f $HERE/11_clientes_total_fecha_tests.sql" 2>&1 | sed -e 's/^psql:.*NOTICE:  //' -e 's/^NOTICE:  //' | grep -E "PASS|FAIL|===|ERROR" | tee "$HERE/last_run_clientes_total_fecha.log"
 if grep -q "FAIL\|ERROR:" "$HERE/last_run_clientes_total_fecha.log"; then echo "✖ HAY FALLOS EN CLIENTES / TOTAL / FECHA"; exit 1; fi
+echo "▶ Pruebas del reporte por categoría (migración 20261209)"
+run "$PSQL -d resto -f $MIGRATION14"
+run "$PSQL -d resto -f $MIGRATION14"
+run "$PSQL -d resto -f $HERE/12_reporte_categoria_tests.sql" 2>&1 | sed -e 's/^psql:.*NOTICE:  //' -e 's/^NOTICE:  //' | grep -E "PASS|FAIL|===|ERROR" | tee "$HERE/last_run_reporte_categoria.log"
+if grep -q "FAIL\|ERROR:" "$HERE/last_run_reporte_categoria.log"; then echo "✖ HAY FALLOS EN EL REPORTE POR CATEGORÍA"; exit 1; fi
 echo "▶ Prueba de concurrencia (pgbench): 8 clientes, misma clave y claves distintas"
 run "$PSQL -d resto -f $HERE/02_concurrency_setup.sql"
 OUT=$(run "$PGBIN/pgbench -h /tmp -p $PORT -U postgres -n -c 8 -j 4 -t 25 -f $HERE/02_race_same_request.sql resto" 2>&1)

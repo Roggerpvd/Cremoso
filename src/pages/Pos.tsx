@@ -1,12 +1,13 @@
 import { PreBillModal } from '../components/PreBillModal'
 import { AdjustTotalModal } from '../components/AdjustTotalModal'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Banknote, Bike, ChevronDown, Printer, Receipt as ReceiptIcon, CreditCard, Minus, Pencil, Plus, Search, Send, Smartphone, StickyNote, Trash2, X, Landmark, Wallet, Phone, MessageCircle, Truck, Check, Calculator } from 'lucide-react'
+import { Banknote, Bike, ChevronDown, Receipt as ReceiptIcon, CreditCard, Minus, Pencil, Plus, Search, Send, Smartphone, StickyNote, Trash2, X, Landmark, Wallet, Phone, MessageCircle, Truck, Check, Calculator, Printer } from 'lucide-react'
 import { AppShell } from '../components/AppShell'
 import { ChannelBadge, ConnectionPill, Empty, ErrorBox, Loading, Modal, StatusBadge } from '../components/ui'
 import { BoletaModal } from '../components/BoletaModal'
 import { PaperSelect } from '../components/Print'
-import { PaidPanel, PaymentMethodModal, placeOf, printTicketOf } from '../components/PaidPanel'
+import { PaidPanel, PaymentMethodModal, placeOf } from '../components/PaidPanel'
+import { TicketPrintButton } from '../components/TicketPrintButton'
 import { usePaidGroups } from '../hooks/usePaidGroups'
 import { useAuth } from '../auth/AuthProvider'
 import { useMenu } from '../hooks/useMenu'
@@ -123,7 +124,7 @@ export default function Pos() {
 
 function PrintTicketButton({ group, receipt }: { group: PaidGroup; receipt: Receipt | undefined }) {
   const { settings } = useSettings()
-  return <button className="btn btn-secondary btn-lg" onClick={() => printTicketOf(settings, group, receipt)}><Printer size={18} /> Imprimir ticket</button>
+  return <TicketPrintButton settings={settings} group={group} receipt={receipt} className="btn btn-secondary btn-lg" label="Imprimir ticket" />
 }
 
 /* ------------------------------------------------------------------ */
