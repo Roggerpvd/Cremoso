@@ -14,3 +14,6 @@ supabase/tests/last_run_qr_security.log
 supabase/tests/last_run_sin_mozo.log
 supabase/tests/last_run_delivery.log
 supabase/tests/last_run_mesas.log
+
+# Vistas previas generadas por tests/ui-smoke/ios_print.py
+tests/ui-smoke/out/

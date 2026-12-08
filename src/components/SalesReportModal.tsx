@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Printer } from 'lucide-react'
-import { isIosDevice, thermalUrl } from '../lib/rawPrinterIos'
+import { isIosDevice } from '../lib/rawPrinterIos'
 import { buildSalesReportDoc } from '../lib/receiptDoc'
 import type { RestaurantSettings, SalesReport } from '../lib/types'
 import { ReceiptView } from './Ticket'
 import { PaperSelect, printNode } from './Print'
+import { ThermalPrintLink } from './ThermalPrintLink'
 import { Modal } from './ui'
 
 /**
@@ -20,7 +21,6 @@ export function SalesReportModal({ settings, data, from, to, onClose }: {
   const [printedAt] = useState(() => new Date())
   const [detail, setDetail] = useState(true)
   const lines = useMemo(() => buildSalesReportDoc(settings, data, from, to, printedAt, { detail }), [settings, data, from, to, printedAt, detail])
-  const href = useMemo(() => (ios ? thermalUrl(lines).url : '#'), [ios, lines])
   const preview = () => printNode(<ReceiptView lines={lines} />)
 
   return createPortal(
@@ -30,10 +30,7 @@ export function SalesReportModal({ settings, data, from, to, onClose }: {
         <button className="btn btn-secondary" onClick={onClose}>Cerrar</button>
         {ios && <button className="btn btn-secondary" onClick={preview}>AirPrint</button>}
         {ios
-          ? <a className="btn btn-primary" href={href}
-              onClick={(e) => { e.currentTarget.href = thermalUrl(lines).url /* jobId nuevo: permite reimprimir */ }}>
-              <Printer size={16} /> Imprimir reporte
-            </a>
+          ? <ThermalPrintLink className="btn btn-primary" withLogos={false} build={() => lines}><Printer size={16} /> Imprimir reporte</ThermalPrintLink>
           : <button className="btn btn-primary" onClick={preview}><Printer size={16} /> Imprimir reporte</button>}
       </>}>
       <label className="mb-3 flex items-center gap-2 text-sm">

@@ -6,7 +6,7 @@ import { useToast } from './Toast'
 import { api } from '../lib/api'
 import { errorMessage } from '../lib/errors'
 import { useSettings } from '../lib/settings'
-import { APP_NAME } from '../lib/brand'
+import { APP_NAME, PHYSIX_LOGO, TICKET_LOGO } from '../lib/brand'
 import { copyText, money } from '../lib/util'
 import { BOLETA_DOC_THRESHOLD, type BoletaLine, type DocType, type PaidGroup, type Receipt, type RestaurantSettings } from '../lib/types'
 
@@ -41,7 +41,7 @@ function BoletaSheet({ s, name, doc, lines, total, sunatRef }: {
     <div className="sheet">
       <h1>{sunatRef ? `Constancia interna · Boleta ${sunatRef}` : 'Datos para emitir la boleta de venta electrónica'}</h1>
       <img
-        src="/images/brand/logonormal.png"
+        src={TICKET_LOGO.src}
         alt="Logo Cremoso"
         width="38"
         style={{ display: 'block', width: '10mm', height: 'auto', maxWidth: 'none', objectFit: 'contain', margin: '0 auto 4px' }}
@@ -60,7 +60,7 @@ function BoletaSheet({ s, name, doc, lines, total, sunatRef }: {
       </p>
       <div className="sheet-brand-footer">
         <img
-          src="/images/brand/physix.png"
+          src={PHYSIX_LOGO.src}
           alt="Logo PHYSIX"
           width="95"
           style={{ display: 'block', width: '25mm', height: 'auto', maxWidth: 'none', objectFit: 'contain', margin: '0 auto 4px' }}

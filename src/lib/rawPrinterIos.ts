@@ -1,6 +1,11 @@
+/**
+ * Impresión térmica en iPad/iPhone con BR RawPrinter (guía «Integración con sistemas POS», v1):
+ *   thermalprinter://print?v=1&job=<Base64URL del JSON { jobId, printerId, copies, format, dataBase64 }>
+ * iOS solo abre otra app si el enlace se abre DENTRO del mismo toque del usuario. Por eso los logos se convierten
+ * antes (preloadLogos) y todo lo demás aquí es síncrono: ver components/ThermalPrintLink.tsx.
+ */
 import { PHYSIX_LOGO, TICKET_LOGO } from './brand'
-import { buildPreBillDoc, buildTicketDoc, PAPER_COLS, type Line, type LogoKey, type TicketPayment } from './receiptDoc'
-import type { Order, PaidGroup, Receipt, RestaurantSettings } from './types'
+import { PAPER_COLS, type Line, type LogoKey } from './receiptDoc'
 import { uuid } from './util'
 import { cachedRaster, loadRaster } from './thermalImage'
 
@@ -60,7 +65,8 @@ const ascii = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0) & 0xff)
  * hasta el ancho completo del bloque (42 columnas = 63 mm), así el bloque queda centrado en el rollo de 80 mm
  * sin depender de comandos de margen (GS L / GS W) que algunas impresoras ignoran.
  */
-export function buildEscPos(lines: Line[]): { bytes: Uint8Array; complete: boolean } {
+export function buildEscPos(lines: Line[], opts: { logos?: boolean } = {}): { bytes: Uint8Array; complete: boolean } {
+  const withLogos = opts.logos !== false
   let complete = true
   const parts: Uint8Array[] = [Uint8Array.of(
     ESC, 0x40,          // inicializar
@@ -78,6 +84,7 @@ export function buildEscPos(lines: Line[]): { bytes: Uint8Array; complete: boole
   const normal = Uint8Array.of(GS, 0x21, 0x00, ESC, 0x45, 0x00)
   for (const l of lines) {
     if (l.k === 'logo') {
+      if (!withLogos) { complete = false; continue }
       const raster = cachedRaster(LOGOS[l.which as LogoKey].src)
       if (raster) parts.push(raster, Uint8Array.of(ESC, 0x61, 0x01)); else complete = false
       continue
@@ -110,32 +117,55 @@ export function buildEscPos(lines: Line[]): { bytes: Uint8Array; complete: boole
 
 function toBase64(bytes: Uint8Array): string {
   let binary = ''
-  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i])
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   return btoa(binary)
 }
 const toBase64Url = (b64: string) => b64.replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
 
-/** Enlace thermalprinter:// (BR RawPrinter v1). Cada llamada usa un jobId nuevo: así un segundo toque imprime otra vez. */
-export function thermalUrl(lines: Line[], copies = 1): { url: string; complete: boolean } {
-  const { bytes, complete } = buildEscPos(lines)
+/** Límite de la guía para datos dentro del enlace: 64 KiB. Se deja margen. */
+const MAX_INLINE_BYTES = 60 * 1024
+
+/** Enlace thermalprinter:// con un jobId NUEVO (así un segundo toque imprime otra vez; BR RawPrinter rechaza
+ *  contenido distinto con el mismo jobId). */
+function jobUrl(bytes: Uint8Array, copies: number): string {
   const job = {
     jobId: uuid(),
     printerId: 'default',
-    copies: Math.min(20, Math.max(1, Math.floor(copies))),
+    copies: Math.min(20, Math.max(1, Math.floor(copies) || 1)),
     format: 'escpos',
     dataBase64: toBase64(bytes),
   }
   const json = toBase64(new TextEncoder().encode(JSON.stringify(job)))
-  return { url: `thermalprinter://print?v=1&job=${toBase64Url(json)}`, complete }
+  return `thermalprinter://print?v=1&job=${toBase64Url(json)}`
 }
 
-const loadLogos = () => Promise.all(Object.values(LOGOS).map((l) => loadRaster(l.src, l.widthMm)))
-export const logosReady = () => Object.values(LOGOS).every((l) => cachedRaster(l.src))
-/** Prepara los logos por adelantado: iOS solo abre BR RawPrinter si el envío ocurre dentro del mismo toque del botón. */
-export const preloadLogos = () => (logosReady() ? Promise.resolve() : loadLogos().then(() => undefined))
-if (typeof window !== 'undefined' && isIosDevice()) void preloadLogos().catch(() => undefined)
+/** Enlace del recibo. `complete` es false si salió sin algún logo (no se pudo leer la imagen o el recibo era demasiado grande). */
+export function thermalUrl(lines: Line[], copies = 1): { url: string; complete: boolean } {
+  let { bytes, complete } = buildEscPos(lines)
+  if (bytes.length > MAX_INLINE_BYTES) { // recibo larguísimo: se sacrifican los logos antes que pasarse del límite
+    ({ bytes } = buildEscPos(lines, { logos: false }))
+    complete = false
+  }
+  if (bytes.length > MAX_INLINE_BYTES) throw new Error('El recibo es demasiado largo para enviarlo a BR RawPrinter. Imprímelo por partes.')
+  return { url: jobUrl(bytes, copies), complete }
+}
 
-/** Abre BR RawPrinter con un enlace real (<a>): es lo que iOS (Safari y app instalada) siempre deja abrir. */
+const logoList = Object.values(LOGOS)
+export const logosReady = () => logoList.every((l) => cachedRaster(l.src))
+
+/** Convierte los logos a imagen de impresora por adelantado. NUNCA rechaza: devuelve las rutas que no se pudieron leer
+ *  (lista vacía = todo bien). Quien llama decide: el recibo se puede imprimir igual, sin ese logo. */
+export async function preloadLogos(): Promise<string[]> {
+  const failed: string[] = []
+  await Promise.all(logoList.map(async (l) => {
+    if (cachedRaster(l.src)) return
+    try { await loadRaster(l.src, l.widthMm) } catch (e) { console.warn('No se pudo preparar un logo del recibo', e); failed.push(l.src) }
+  }))
+  return failed
+}
+if (typeof window !== 'undefined' && isIosDevice()) void preloadLogos()
+
+/** Abre BR RawPrinter con un enlace real (<a>). Debe llamarse dentro del toque del usuario (iOS no deja abrirlo después). */
 export function openThermalUrl(url: string) {
   const a = document.createElement('a')
   a.href = url
@@ -144,24 +174,6 @@ export function openThermalUrl(url: string) {
   document.body.appendChild(a)
   a.click()
   window.setTimeout(() => a.remove(), 1500)
-}
-
-/** Envío inmediato (síncrono si los logos ya están listos, que es lo normal). Devuelve false si salió sin algún logo. */
-export async function printLinesOnBrRawPrinter(lines: Line[], copies = 1): Promise<boolean> {
-  if (!logosReady()) { try { await loadLogos() } catch (e) { console.warn('No se pudo cargar un logo del recibo', e) } }
-  const { url, complete } = thermalUrl(lines, copies)
-  openThermalUrl(url)
-  return complete
-}
-
-export const printPreBillOnBrRawPrinter = (settings: RestaurantSettings, orders: Order[], issuedAt: Date, copies = 1) =>
-  printLinesOnBrRawPrinter(buildPreBillDoc(settings, orders, issuedAt), copies)
-
-export function printPaidTicketOnIosBrRawPrinter(settings: RestaurantSettings, group: PaidGroup, receipt: Receipt | null | undefined, copies = 1): boolean {
-  if (!isIosDevice()) return false
-  const payment: TicketPayment = { method: group.method, reference: group.reference, paid_at: group.paid_at }
-  void printLinesOnBrRawPrinter(buildTicketDoc(settings, group.orders, payment, receipt?.sunat_ref ?? null), copies)
-  return true
 }
 
 /** Envía un QR como comando nativo ESC/POS (modelo 2) a la impresora predeterminada de BR RawPrinter. */
@@ -174,7 +186,7 @@ export function printQrOnBrRawPrinter(value: string, title = '', copies = 1): bo
   const bytes = new Uint8Array([
     0x1b, 0x40,
     0x1b, 0x61, 0x01,
-    ...(title ? [0x1d, 0x21, 0x11, 0x1b, 0x45, 0x01, ...new TextEncoder().encode(`${toPrinterText(title)}\n`), 0x1b, 0x45, 0x00, 0x1d, 0x21, 0x00, 0x0a] : []),
+    ...(title ? [0x1d, 0x21, 0x11, 0x1b, 0x45, 0x01, ...ascii(`${toPrinterText(title)}\n`), 0x1b, 0x45, 0x00, 0x1d, 0x21, 0x00, 0x0a] : []),
     0x1d, 0x28, 0x6b, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00,
     0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43, 0x06,
     0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x45, 0x31,
@@ -183,7 +195,6 @@ export function printQrOnBrRawPrinter(value: string, title = '', copies = 1): bo
     0x0a, 0x0a,
     0x1d, 0x56, 0x42, 0x18,
   ])
-  const job = { jobId: uuid(), printerId: 'default', copies: Math.min(20, Math.max(1, Math.floor(copies))), format: 'escpos', dataBase64: toBase64(bytes) }
-  openThermalUrl(`thermalprinter://print?v=1&job=${toBase64Url(toBase64(new TextEncoder().encode(JSON.stringify(job))))}`)
+  openThermalUrl(jobUrl(bytes, copies))
   return true
 }
