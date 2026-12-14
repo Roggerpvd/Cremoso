@@ -2,10 +2,13 @@ IMÁGENES DE LA CARTA
 ====================
 Copia aquí las fotos de tus productos (jpg, png, webp, avif, gif o svg).
 
-  1. Pon el archivo en esta carpeta:   public/images/menu/
-     (nombre sin espacios ni tildes, p. ej.:  jugo-de-mango.webp)
-  2. Reinicia `npm run dev` o vuelve a subir el proyecto: la lista se actualiza sola.
-  3. En el sistema: Carta → Editar producto → «Elegir de la carpeta del sistema».
+  1. Guarda la foto aquí (public/images/menu/) con el MISMO NOMBRE del producto, p. ej.:  Carrot Cake.jpg
+     No importan las mayúsculas, las tildes, los espacios, los guiones ni el «de».
+  2. Con `npm run dev` abierto aparece sola. En la web publicada: vuelve a publicar el proyecto.
+  3. Si el nombre del archivo no coincide: Carta → Editar producto → «Elegir de la carpeta del sistema».
+
+Una foto asignada a mano en Carta tiene prioridad. Para volver a la automática usa «Quitar foto».
+En Carta → Productos se indica qué productos siguen sin foto.
 
 Cada imagen queda disponible en la dirección /images/menu/NOMBRE (por ejemplo /images/menu/jugo-de-mango.webp).
 Consejo: usa fotos de unos 640 px de lado y menos de 150 KB. Si cambias una foto, cámbiale también el nombre

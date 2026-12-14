@@ -3,10 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { CheckCircle2, Minus, Plus, ShoppingBag, StickyNote, X } from 'lucide-react'
 import { Loading, Spinner } from '../../components/ui'
+import { PhotoViewer, type Photo } from '../../components/PhotoViewer'
 import { api } from '../../lib/api'
 import { supabase } from '../../lib/supabase'
 import { errorCode, errorMessage } from '../../lib/errors'
-import { imageUrl } from '../../lib/image'
+import { useProductPhotos } from '../../lib/productPhotos'
+import { SugarDialog } from '../../components/SugarChoice'
+import { asksSugar, joinSugar, lineKey, type Sugar } from '../../lib/sugar'
 import { money, uuid } from '../../lib/util'
 import type { Category, MenuProduct, OrderStatus, PublicOrder, TableInfo } from '../../lib/types'
 
@@ -33,6 +36,8 @@ const SCAN_MSG = 'Escanea el código QR de tu mesa con la cámara del celular pa
 
 export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
   const { token: urlToken } = useParams()
+  const photoOf = useProductPhotos()
+  const [zoom, setZoom] = useState<Photo | null>(null)
   const [token] = useState(() => (readOnly ? '' : urlToken || ss.get('qr:token') || ''))
   const session = useRef<string | null>(readOnly ? null : ss.get('qr:session'))
   const [ended, setEnded] = useState(false)   // sesión vencida o cerrada: hay que escanear de nuevo
@@ -136,7 +141,14 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
 
   const money_ = (n: number) => money(n, info?.currency ?? 'S/')
   const byId = useMemo(() => new Map(prods.map((p) => [p.id, p])), [prods])
-  const lines = useMemo(() => Object.entries(cart).flatMap(([id, v]) => { const p = byId.get(id); return p ? [{ p, q: v.q, n: v.n }] : [] }), [cart, byId])
+  // Cada línea del carrito se identifica por producto + azúcar («id|Sin azúcar»)
+  const lines = useMemo(() => Object.entries(cart).flatMap(([key, v]) => {
+    const [id, sugar = null] = key.split('|') as [string, Sugar?]
+    const p = byId.get(id)
+    return p ? [{ key, p, sugar, q: v.q, n: v.n }] : []
+  }), [cart, byId])
+  const unasked = lines.some((l) => !l.sugar && asksSugar(cats, l.p.category_id)) // carrito guardado de antes
+  const [asking, setAsking] = useState<MenuProduct | null>(null)
   const count = lines.reduce((s, l) => s + l.q, 0)
   const total = lines.reduce((s, l) => s + l.q * l.p.final_price, 0)
   const bad = lines.filter((l) => !l.p.is_available)
@@ -153,10 +165,10 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
     if (nq === 0) delete n[id]; else n[id] = { q: nq, n: c[id]?.n ?? '' }
     return n
   })
-  const setLineNote = (id: string, v: string) => setCart((c) => (c[id] ? { ...c, [id]: { ...c[id], n: v.slice(0, 200) } } : c))
+  const setLineNote = (id: string, v: string) => setCart((c) => (c[id] ? { ...c, [id]: { ...c[id], n: v.slice(0, 185) } } : c))
 
   function sendWhatsApp() {
-    if (!info || !lines.length || bad.length) return
+    if (!info || !lines.length || bad.length || unasked) return
     const name = wa.name.trim(), address = wa.address.trim()
     if (name.length < 2) return setError('Escribe tu nombre.')
     if (address.length < 5) return setError('Escribe la dirección de entrega.')
@@ -165,7 +177,7 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
     const fee = Number(info.delivery_fee ?? 0)
     const text = [
       `Hola ${info.restaurant}, quiero hacer un pedido a domicilio:`, '',
-      ...lines.map((l) => `• ${l.q}× ${l.p.name}${l.n.trim() ? ` (${l.n.trim()})` : ''} — ${money_(l.q * l.p.final_price)}`), '',
+      ...lines.map((l) => `• ${l.q}× ${l.p.name}${joinSugar(l.sugar, l.n) ? ` (${joinSugar(l.sugar, l.n)})` : ''} — ${money_(l.q * l.p.final_price)}`), '',
       `Consumo: ${money_(total)}`,
       ...(fee > 0 ? [`Envío (referencial): ${money_(fee)}`, `Total aprox.: ${money_(total + fee)}`] : []),
       '', `Nombre: ${name}`, `Dirección: ${address}`,
@@ -177,10 +189,10 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
   }
 
   async function send() {
-    if (!lines.length || bad.length) return
+    if (!lines.length || bad.length || unasked) return
     setSending(true); setError('')
     try {
-      const r = await api.createQrOrder(token, session.current, lines.map((l) => ({ product_id: l.p.id, quantity: l.q, notes: l.n.trim() || undefined })), rid.current, note.trim() || undefined)
+      const r = await api.createQrOrder(token, session.current, lines.map((l) => ({ product_id: l.p.id, quantity: l.q, notes: joinSugar(l.sugar, l.n) || undefined })), rid.current, note.trim() || undefined)
       setCartState({}); setNoteState(''); rid.current = uuid()
       ss.del(storeKey)
       setSheet(false); setJustSent({ n: r.order_number, awaiting: r.awaiting_confirmation }); setView('orders'); void loadOrders()
@@ -265,8 +277,9 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
           {shown.length === 0 && <p className="p-10 text-center text-sm text-slate-500">No hay productos en esta categoría.</p>}
           <ul className="stagger divide-y divide-slate-200 px-5">
             {shown.map((p) => {
-              const img = imageUrl(p.image_path)
-              const qty = cart[p.id]?.q ?? 0
+              const img = photoOf(p.name, p.image_path).src
+              const withSugar = asksSugar(cats, p.category_id)
+              const qty = lines.reduce((s, l) => (l.p.id === p.id ? s + l.q : s), 0)
               return (
                 <li key={p.id} className={`flex gap-4 py-5 ${p.is_available ? '' : 'grayscale'}`}>
                   <div className="min-w-0 flex-1">
@@ -281,6 +294,10 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
                     <div className="mt-3">
                       {!p.is_available ? <span className="badge border border-slate-300 text-slate-700">Agotado</span>
                         : !canOrder ? null
+                        : withSugar ? <div className="flex items-center gap-2">
+                            <button className="btn btn-secondary btn-sm" onClick={() => setAsking(p)}><Plus size={14} /> Agregar</button>
+                            {qty > 0 && <span className="text-sm font-semibold text-brand-700">{qty} en tu pedido</span>}
+                          </div>
                         : qty === 0 ? <button className="btn btn-secondary btn-sm" onClick={() => setQty(p.id, 1)}><Plus size={14} /> Agregar</button>
                         : <div className="inline-flex items-center border border-brand-600 text-brand-700" style={{ borderRadius: 6 }}>
                             <button className="px-3 py-2" onClick={() => setQty(p.id, -1)} aria-label="Quitar uno"><Minus size={16} /></button>
@@ -289,7 +306,11 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
                           </div>}
                     </div>
                   </div>
-                  {img && <img src={img} alt="" loading="lazy" decoding="async" className="h-28 w-28 shrink-0 self-start rounded-xl bg-white object-cover sm:h-32 sm:w-32" />}
+                  {img && (
+                    <button type="button" onClick={() => setZoom({ src: img, name: p.name })} aria-label={`Ver foto de ${p.name}`} className="press shrink-0 cursor-zoom-in self-start">
+                      <img src={img} alt="" loading="lazy" decoding="async" className="h-28 w-28 rounded-xl bg-white object-cover sm:h-32 sm:w-32" />
+                    </button>
+                  )}
                 </li>
               )
             })}
@@ -318,6 +339,10 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
         </main>
       )}
 
+      {asking && <SugarDialog name={asking.name} onClose={() => setAsking(null)} onPick={(s) => { setQty(lineKey(asking.id, s), 1); setAsking(null) }} />}
+
+      {zoom && <PhotoViewer photo={zoom} onClose={() => setZoom(null)} />}
+
       {view === 'menu' && count > 0 && canOrder && (
         <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-2xl border-t border-slate-200 bg-paper p-3">
           <button className="btn btn-primary btn-lg w-full justify-between" onClick={() => { setError(''); setSheet(true) }}>
@@ -335,18 +360,18 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
             </div>
             <div className="flex-1 space-y-4 overflow-y-auto p-5">
               {lines.map((l) => (
-                <div key={l.p.id}>
+                <div key={l.key}>
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1"><div className={`font-medium ${l.p.is_available ? '' : 'text-red-700'}`}>{l.p.name}{!l.p.is_available && ' — agotado, quítalo'}</div><div className="text-xs text-slate-600">{money_(l.p.final_price)} c/u</div></div>
+                    <div className="min-w-0 flex-1"><div className={`font-medium ${l.p.is_available ? '' : 'text-red-700'}`}>{l.p.name}{!l.p.is_available && ' — agotado, quítalo'}</div><div className="text-xs text-slate-600">{money_(l.p.final_price)} c/u</div>{l.sugar && <div className="text-sm font-semibold text-brand-700">{l.sugar}</div>}</div>
                     <div className="flex items-center gap-2 rounded-lg border border-slate-300">
-                      <button className="p-1.5" onClick={() => setQty(l.p.id, -1)}><Minus size={16} /></button>
+                      <button className="p-1.5" onClick={() => setQty(l.key, -1)}><Minus size={16} /></button>
                       <span className="w-5 text-center font-bold">{l.q}</span>
-                      <button className="p-1.5" onClick={() => setQty(l.p.id, 1)}><Plus size={16} /></button>
+                      <button className="p-1.5" onClick={() => setQty(l.key, 1)}><Plus size={16} /></button>
                     </div>
                     <div className="w-20 text-right font-semibold">{money_(l.q * l.p.final_price)}</div>
                   </div>
                   <div className="mt-1.5 flex items-center gap-1.5"><StickyNote size={14} className="text-slate-500" />
-                    <input className="input !py-1.5 text-sm" placeholder="¿Alguna indicación? (sin cebolla, poco picante…)" value={l.n} maxLength={200} onChange={(e) => setLineNote(l.p.id, e.target.value)} /></div>
+                    <input className="input !py-1.5 text-sm" placeholder="¿Alguna indicación? (sin cebolla, poco picante…)" value={l.n} maxLength={200} onChange={(e) => setLineNote(l.key, e.target.value)} /></div>
                 </div>
               ))}
               {viaWa && (
@@ -358,11 +383,12 @@ export default function QrMenu({ readOnly = false }: { readOnly?: boolean }) {
                 </div>
               )}
               <textarea className="input" rows={2} maxLength={300} placeholder={viaWa ? 'Comentario para el pedido (opcional)' : 'Comentario general para cocina (opcional)'} value={note} onChange={(e) => setNote(e.target.value)} />
+              {unasked && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Quita las bebidas sin elección y vuelve a agregarlas eligiendo el azúcar.</p>}
               {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
             </div>
             <div className="space-y-3 border-t border-slate-200 p-5">
               <div className="flex justify-between text-lg font-bold"><span>Total</span><span>{money_(total)}</span></div>
-              <button className="btn btn-primary btn-lg w-full" disabled={sending || bad.length > 0 || !lines.length} onClick={viaWa ? sendWhatsApp : send}>{sending ? <><Spinner /> Enviando…</> : viaWa ? 'Enviar pedido por WhatsApp' : 'Confirmar pedido'}</button>
+              <button className="btn btn-primary btn-lg w-full" disabled={sending || bad.length > 0 || unasked || !lines.length} onClick={viaWa ? sendWhatsApp : send}>{sending ? <><Spinner /> Enviando…</> : viaWa ? 'Enviar pedido por WhatsApp' : 'Confirmar pedido'}</button>
               <p className="text-center text-xs text-slate-500">{viaWa ? 'Se abrirá WhatsApp con tu pedido listo para enviar. El local confirma el total, el tiempo y el pago por ese chat.' : info.requires_confirmation ? 'El personal confirma tu pedido antes de pasar a cocina. El pago se realiza con el personal.' : 'Tu pedido llegará directo a la cocina. El pago se realiza con el personal.'}</p>
             </div>
           </div>

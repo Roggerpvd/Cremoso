@@ -7,7 +7,6 @@ import { APP_NAME } from '../lib/brand'
 import { Spinner } from '../components/ui'
 import { enableStaffInstall } from '../lib/pwa'
 
-/** Portada: si el local sube public/images/brand/portada.jpg se muestra esa foto; si no, la taza dibujada. */
 function Portada() {
   const [photo, setPhoto] = useState(false)
   return (

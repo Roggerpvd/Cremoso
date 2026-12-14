@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Empty, ErrorBox, Field, Loading, Modal, Spinner, Toggle } from '../components/ui'
 import { useToast } from '../components/Toast'
+import { PhotoViewer, type Photo } from '../components/PhotoViewer'
 import { useSettings } from '../lib/settings'
 import { supabase } from '../lib/supabase'
 import { q } from '../lib/api'
 import { errorCode, errorMessage } from '../lib/errors'
-import { imageUrl, isLocalImage, listLocalImages, LOCAL_IMAGE_DIR, removeProductImage, uploadProductImage } from '../lib/image'
+import { isLocalImage, listLocalImages, LOCAL_IMAGE_DIR, removeProductImage, uploadProductImage } from '../lib/image'
+import { useProductPhotos } from '../lib/productPhotos'
 import type { Category, Product, Promotion } from '../lib/types'
 
 type Tab = 'products' | 'categories' | 'promotions'
@@ -110,7 +112,9 @@ function Categories({ cats, prods, reload }: { cats: Category[]; prods: Product[
 function Products({ cats, prods, reload }: { cats: Category[]; prods: Product[]; reload: () => Promise<void> }) {
   const toast = useToast()
   const { fmt } = useSettings()
+  const photoOf = useProductPhotos()
   const [filter, setFilter] = useState('all')
+  const [zoom, setZoom] = useState<Photo | null>(null)
   const [edit, setEdit] = useState<Partial<Product> | null>(null)
   const list = useMemo(() => prods.filter((p) => filter === 'all' || p.category_id === filter), [prods, filter])
 
@@ -143,13 +147,19 @@ function Products({ cats, prods, reload }: { cats: Category[]; prods: Product[];
       {list.length === 0 ? <Empty text="No hay productos" /> : (
         <div className="card divide-y divide-slate-100">
           {list.map((p) => {
-            const img = imageUrl(p.image_path)
+            const { src: img, auto } = photoOf(p.name, p.image_path)
             return (
               <div key={p.id} className={`flex flex-wrap items-center gap-3 p-3 ${p.is_active ? '' : 'opacity-50'}`}>
-                {img ? <img src={img} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-xl bg-white object-cover" /> : <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-300"><ImagePlus size={18} /></div>}
+                {img ? (
+                  <button type="button" onClick={() => setZoom({ src: img, name: p.name })} aria-label={`Ver foto de ${p.name}`} className="press shrink-0 cursor-zoom-in">
+                    <img src={img} alt="" loading="lazy" className="h-16 w-16 rounded-xl bg-white object-cover" />
+                  </button>
+                ) : <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-300"><ImagePlus size={18} /></div>}
                 <div className="min-w-40 flex-1">
                   <div className="font-medium">{p.name}{!p.is_active && <span className="ml-2 badge bg-slate-200 text-slate-600">Retirado</span>}</div>
                   <div className="text-xs text-slate-600">{cats.find((c) => c.id === p.category_id)?.name} · {fmt(p.price)}</div>
+                  {auto && <div className="text-xs text-emerald-700">Foto de la carpeta: {auto}</div>}
+                  {!img && <div className="text-xs text-amber-700">Sin foto: guarda «{p.name}.jpg» en public{LOCAL_IMAGE_DIR}</div>}
                 </div>
                 <Toggle checked={p.is_available} onChange={(v) => patch(p, { is_available: v })} label={p.is_available ? 'Disponible' : 'Agotado'} />
                 <button className="btn btn-ghost btn-sm" onClick={() => setEdit(p)}><Pencil size={15} /></button>
@@ -159,6 +169,7 @@ function Products({ cats, prods, reload }: { cats: Category[]; prods: Product[];
           })}
         </div>
       )}
+      {zoom && <PhotoViewer photo={zoom} onClose={() => setZoom(null)} />}
       {edit && <ProductForm initial={edit} cats={cats} onClose={() => setEdit(null)} onSaved={async () => { setEdit(null); await reload() }} />}
     </>
   )
@@ -168,13 +179,18 @@ function ProductForm({ initial, cats, onClose, onSaved }: { initial: Partial<Pro
   const toast = useToast()
   const [p, setP] = useState<Partial<Product>>(initial)
   const [file, setFile] = useState<File | null>(null)
-  const [preview, setPreview] = useState<string | null>(imageUrl(initial.image_path))
+  const [preview, setPreview] = useState<string | null>(null)   // foto recién elegida, aún sin guardar
+  const photoOf = useProductPhotos()
   const [removeImg, setRemoveImg] = useState(false)
   const [busy, setBusy] = useState(false)
   const [local, setLocal] = useState<string[] | null>(null)   // galería de public/images/menu (null = oculta)
   const [pick, setPick] = useState<string | null>(null)       // archivo elegido de la galería
 
   async function openGallery() { setLocal(await listLocalImages()) }
+
+  const current = photoOf(p.name ?? '', removeImg ? null : p.image_path)
+  const shown = preview ?? current.src
+  const chosen = !!preview || (!!p.image_path && !removeImg && !current.auto)   // foto puesta a mano: se puede quitar
 
   async function save() {
     if (!p.name?.trim()) return toast('El nombre es obligatorio', 'error')
@@ -217,11 +233,11 @@ function ProductForm({ initial, cats, onClose, onSaved }: { initial: Partial<Pro
         <div className="sm:col-span-2">
           <label className="label">Fotografía (se reduce y comprime automáticamente para cuidar el almacenamiento gratuito)</label>
           <div className="flex items-center gap-3">
-            {preview && !removeImg ? <img src={preview} alt="" className="h-28 w-28 rounded-xl bg-white object-cover" /> : <div className="flex h-28 w-28 items-center justify-center rounded-xl bg-slate-100 text-slate-300"><ImagePlus /></div>}
+            {shown ? <img src={shown} alt="" className="h-28 w-28 rounded-xl bg-white object-cover" /> : <div className="flex h-28 w-28 items-center justify-center rounded-xl bg-slate-100 text-slate-300"><ImagePlus /></div>}
             <div className="space-y-1">
               <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f); setPick(null); setRemoveImg(false); setPreview(URL.createObjectURL(f)) } }} className="text-sm" />
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => (local ? setLocal(null) : void openGallery())}>Elegir de la carpeta del sistema</button>
-              {(preview || p.image_path) && !removeImg && <button type="button" className="btn btn-ghost btn-sm text-red-700" onClick={() => { setRemoveImg(true); setFile(null); setPick(null) }}>Quitar foto</button>}
+              {chosen && <button type="button" className="btn btn-ghost btn-sm text-red-700" onClick={() => { setRemoveImg(true); setFile(null); setPick(null); setPreview(null) }}>Quitar foto</button>}
             </div>
           </div>
           {local && (
@@ -231,16 +247,17 @@ function ProductForm({ initial, cats, onClose, onSaved }: { initial: Partial<Pro
               ) : (
                 <div className="grid max-h-56 grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6">
                   {local.map((name) => (
-                    <button key={name} type="button" title={name} onClick={() => { setPick(name); setFile(null); setRemoveImg(false); setPreview(`${LOCAL_IMAGE_DIR}/${name}`); setLocal(null) }}
+                    <button key={name} type="button" title={name} onClick={() => { setPick(name); setFile(null); setRemoveImg(false); setPreview(`${LOCAL_IMAGE_DIR}/${encodeURIComponent(name)}`); setLocal(null) }}
                       className={`press group overflow-hidden rounded-md border bg-white ${pick === name || p.image_path === `${LOCAL_IMAGE_DIR}/${name}` ? 'border-brand-600 ring-2 ring-brand-300' : 'border-slate-200'}`}>
-                      <img src={`${LOCAL_IMAGE_DIR}/${name}`} alt={name} loading="lazy" className="aspect-square w-full bg-white object-cover transition-transform duration-200 group-hover:scale-105" />
+                      <img src={`${LOCAL_IMAGE_DIR}/${encodeURIComponent(name)}`} alt={name} loading="lazy" className="aspect-square w-full bg-white object-cover transition-transform duration-200 group-hover:scale-105" />
                     </button>
                   ))}
                 </div>
               )}
             </div>
           )}
-          {isLocalImage(p.image_path) && !pick && !file && !removeImg && <p className="mt-1 text-xs text-slate-600">Imagen actual: {p.image_path}</p>}
+          {current.auto && !preview && <p className="mt-1 text-xs text-emerald-700">Foto de la carpeta, por el nombre del producto: {current.auto}</p>}
+          {isLocalImage(p.image_path) && !current.auto && !pick && !file && !removeImg && <p className="mt-1 text-xs text-slate-600">Imagen actual: {p.image_path}</p>}
         </div>
         <Toggle checked={p.is_available ?? true} onChange={(v) => setP({ ...p, is_available: v })} label="Disponible (apágalo si está agotado)" />
         <Toggle checked={p.is_active ?? true} onChange={(v) => setP({ ...p, is_active: v })} label="En la carta (apágalo para retirarlo)" />

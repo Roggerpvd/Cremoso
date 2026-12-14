@@ -17,7 +17,9 @@ import { useSettings } from '../lib/settings'
 import { supabase } from '../lib/supabase'
 import { api, q } from '../lib/api'
 import { errorCode, errorMessage } from '../lib/errors'
-import { imageUrl } from '../lib/image'
+import { useProductPhotos } from '../lib/productPhotos'
+import { SugarDialog, SugarToggle } from '../components/SugarChoice'
+import { asksSugar, joinSugar, lineKey, splitSugar, type Sugar } from '../lib/sugar'
 import { beep, orderPlace, phonePretty, tableLabel, todayISO, uuid } from '../lib/util'
 import { METHOD_LABEL, type CartLine, type DeliveryCustomer, type MenuProduct, type Order, type PaidGroup, type PaymentMethod, type Receipt, type TableRow } from '../lib/types'
 export default function Pos() {
@@ -170,6 +172,7 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
   const { fmt, settings } = useSettings()
   const toast = useToast()
   const menu = useMenu(true)
+  const photoOf = useProductPhotos()
   const [tables, setTables] = useState<TableRow[]>([])
   const [tableId, setTableId] = useState<string>('')
   const [noTable, setNoTable] = useState(false) // pedido sin mesa (para llevar / mostrador)
@@ -223,7 +226,8 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
         id: it.product_id, category_id: '', name: it.product_name, description: null, ingredients: null,
         price: it.list_price, final_price: it.unit_price, image_path: null, is_available: false, sort_order: 0,
       }
-      return { product, quantity: it.quantity, notes: it.notes ?? '' }
+      const { sugar, rest } = splitSugar(it.notes ?? '')
+      return { product, quantity: it.quantity, notes: rest, sugar }
     }))
     requestId.current = uuid()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -240,17 +244,34 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
     (cat === 'all' || p.category_id === cat) &&
     (!search || p.name.toLowerCase().includes(search.toLowerCase()))), [menu.products, cat, search])
 
-  const add = (p: MenuProduct) => {
-    if (!p.is_available) return
+  const [asking, setAsking] = useState<MenuProduct | null>(null) // bebida pendiente de elegir el azúcar
+  const keyOf = (l: CartLine) => lineKey(l.product.id, l.sugar)
+  const insert = (p: MenuProduct, sugar: Sugar | null) => {
     touch()
     setLines((ls) => {
-      const i = ls.findIndex((l) => l.product.id === p.id)
-      return i >= 0 ? ls.map((l, k) => (k === i ? { ...l, quantity: Math.min(99, l.quantity + 1) } : l)) : [...ls, { product: p, quantity: 1, notes: '' }]
+      const i = ls.findIndex((l) => keyOf(l) === lineKey(p.id, sugar))
+      return i >= 0 ? ls.map((l, k) => (k === i ? { ...l, quantity: Math.min(99, l.quantity + 1) } : l)) : [...ls, { product: p, quantity: 1, notes: '', sugar }]
     })
   }
-  const setQty = (id: string, d: number) => { touch(); setLines((ls) => ls.map((l) => (l.product.id === id ? { ...l, quantity: Math.max(0, Math.min(99, l.quantity + d)) } : l)).filter((l) => l.quantity > 0)) }
-  const setLineNote = (id: string, v: string) => { touch(); setLines((ls) => ls.map((l) => (l.product.id === id ? { ...l, notes: v.slice(0, 200) } : l))) }
-  const remove = (id: string) => { touch(); setLines((ls) => ls.filter((l) => l.product.id !== id)) }
+  const add = (p: MenuProduct) => {
+    if (!p.is_available) return
+    if (asksSugar(menu.categories, p.category_id)) setAsking(p)
+    else insert(p, null)
+  }
+  // Cambiar la elección de una línea; si ya había otra igual, se juntan las cantidades
+  const setSugar = (key: string, sugar: Sugar) => {
+    touch()
+    setLines((ls) => {
+      const from = ls.find((l) => keyOf(l) === key)
+      if (!from || from.sugar === sugar) return ls
+      const to = ls.find((l) => l !== from && keyOf(l) === lineKey(from.product.id, sugar) && l.notes.trim() === from.notes.trim())
+      if (to) return ls.filter((l) => l !== from).map((l) => (l === to ? { ...l, quantity: Math.min(99, l.quantity + from.quantity) } : l))
+      return ls.map((l) => (l === from ? { ...l, sugar } : l))
+    })
+  }
+  const setQty = (key: string, d: number) => { touch(); setLines((ls) => ls.map((l) => (keyOf(l) === key ? { ...l, quantity: Math.max(0, Math.min(99, l.quantity + d)) } : l)).filter((l) => l.quantity > 0)) }
+  const setLineNote = (key: string, v: string) => { touch(); setLines((ls) => ls.map((l) => (keyOf(l) === key ? { ...l, notes: v.slice(0, 185) } : l))) }
+  const remove = (key: string) => { touch(); setLines((ls) => ls.filter((l) => keyOf(l) !== key)) }
 
   // Buscador para agregar un producto más al pedido en edición (además de tocar la carta)
   const quickMatches = useMemo(() => {
@@ -288,7 +309,9 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
       if (dlv.address.trim().length < 5) return toast('Escribe la dirección de entrega', 'error')
       if (!Number.isFinite(feeNum) || feeNum < 0 || feeNum > 200) return toast('El costo de envío debe estar entre 0 y 200', 'error')
     }
-    const items = lines.map((l) => ({ product_id: l.product.id, quantity: l.quantity, notes: l.notes.trim() || undefined }))
+    const unasked = lines.find((l) => !l.sugar && asksSugar(menu.categories, l.product.category_id))
+    if (unasked) return toast(`Pregunta cómo quiere el azúcar en «${unasked.product.name}»`, 'error')
+    const items = lines.map((l) => ({ product_id: l.product.id, quantity: l.quantity, notes: joinSugar(l.sugar, l.notes) || undefined }))
     setBusy(true)
     if (editing?.order_kind === 'delivery') {
       const fee = Number(editingDeliveryFee)
@@ -330,6 +353,8 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
+      {asking && <SugarDialog name={asking.name} onClose={() => setAsking(null)} onPick={(s) => { insert(asking, s); setAsking(null) }} />}
+
       {/* Carta */}
       <section>
         <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -347,11 +372,11 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
         {shown.length === 0 ? <Empty text="No hay productos" /> : (
           <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-2 min-[1500px]:grid-cols-3 min-[1800px]:grid-cols-4">
             {shown.map((p) => {
-              const qty = lines.find((l) => l.product.id === p.id)?.quantity
-              const img = imageUrl(p.image_path)
+              const qty = lines.reduce((n, l) => (l.product.id === p.id ? n + l.quantity : n), 0)
+              const img = photoOf(p.name, p.image_path).src
               return (
                 <button key={p.id} disabled={!p.is_available} onClick={() => add(p)}
-                  className={`card relative overflow-hidden text-left ${p.is_available ? 'press' : 'grayscale'} ${qty ? 'ring-2 ring-brand-500' : ''}`}>
+                  className={`card relative overflow-hidden text-left ${p.is_available ? 'press' : 'grayscale'} ${qty > 0 ? 'ring-2 ring-brand-500' : ''}`}>
                   {img && (
                     <div className="aspect-[4/3] w-full overflow-hidden bg-white">
                       <img
@@ -371,7 +396,7 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
                     </div>
                   </div>
                   {!p.is_available && <span className="mx-3 mb-3 block badge w-fit bg-slate-900 text-white">AGOTADO</span>}
-                  {qty && <span className="absolute left-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-600 px-1 text-xs font-bold text-white">{qty}</span>}
+                  {qty > 0 && <span className="absolute left-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-600 px-1 text-xs font-bold text-white">{qty}</span>}
                 </button>
               )
             })}
@@ -465,23 +490,24 @@ function NewOrder({ orders, editing, onDone, onCancelEdit }: {
         {lines.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">Toca un producto para agregarlo</p> : (
           <ul className="divide-y divide-slate-100">
             {lines.map((l) => (
-              <li key={l.product.id} className="py-2.5">
+              <li key={keyOf(l)} className="py-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <div className={`text-sm font-medium ${l.product.is_available ? '' : 'text-red-700'}`}>{l.product.name}{!l.product.is_available && ' (agotado)'}{editing && !originalIds.has(l.product.id) && <span className="badge ml-1.5 bg-emerald-100 text-emerald-800">nuevo</span>}</div>
                     <div className="text-xs text-slate-600">{fmt(l.product.final_price)} c/u</div>
                   </div>
                   <div className="flex items-center gap-1">
-                    <button className="btn btn-secondary btn-sm !px-2" onClick={() => setQty(l.product.id, -1)}><Minus size={14} /></button>
+                    <button className="btn btn-secondary btn-sm !px-2" onClick={() => setQty(keyOf(l), -1)}><Minus size={14} /></button>
                     <span className="w-6 text-center text-sm font-bold">{l.quantity}</span>
-                    <button className="btn btn-secondary btn-sm !px-2" onClick={() => setQty(l.product.id, 1)}><Plus size={14} /></button>
-                    <button className="btn btn-ghost btn-sm !px-2 text-red-600" onClick={() => remove(l.product.id)}><Trash2 size={14} /></button>
+                    <button className="btn btn-secondary btn-sm !px-2" onClick={() => setQty(keyOf(l), 1)}><Plus size={14} /></button>
+                    <button className="btn btn-ghost btn-sm !px-2 text-red-600" onClick={() => remove(keyOf(l))}><Trash2 size={14} /></button>
                   </div>
                 </div>
                 <div className="mt-1.5 flex items-center gap-1">
                   <StickyNote size={13} className="text-slate-500" />
-                  <input className="input !py-1 text-xs" placeholder="Observación (sin cebolla, bien cocido…)" value={l.notes} onChange={(e) => setLineNote(l.product.id, e.target.value)} />
+                  <input className="input !py-1 text-xs" placeholder="Observación (sin cebolla, bien cocido…)" value={l.notes} onChange={(e) => setLineNote(keyOf(l), e.target.value)} />
                 </div>
+                {(l.sugar || asksSugar(menu.categories, l.product.category_id)) && <SugarToggle value={l.sugar ?? null} onChange={(s) => setSugar(keyOf(l), s)} />}
               </li>
             ))}
           </ul>

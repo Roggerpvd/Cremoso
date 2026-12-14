@@ -151,6 +151,7 @@ export interface CartLine {
   product: MenuProduct
   quantity: number
   notes: string
+  sugar?: import('./sugar').Sugar | null
 }
 
 export interface SalesReport {
