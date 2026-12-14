@@ -6,6 +6,7 @@ import { useSettings } from '../lib/settings'
 import { APP_NAME } from '../lib/brand'
 import { enableStaffInstall } from '../lib/pwa'
 import { Wordmark } from './ui'
+import { UsageAlert } from './UsageAlert'
 
 const NAV = [
   { to: '/caja', label: 'Caja', icon: ShoppingCart, perms: ['orders.create', 'payments.register'] },
@@ -101,6 +102,7 @@ export function AppShell({ children, dark = false, plain = false, right }: { chi
           </div>
         </div>
       </header>
+      <UsageAlert />
       <main key={pathname} className="page-enter flex-1">{children}</main>
     </div>
   )

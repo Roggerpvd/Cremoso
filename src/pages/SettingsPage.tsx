@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AppShell } from '../components/AppShell'
+import { BackupCard } from '../components/BackupCard'
 import { Field, Toggle } from '../components/ui'
 import { useToast } from '../components/Toast'
 import { normalizeBaseUrl, qrBaseUrl, useSettings } from '../lib/settings'
@@ -80,6 +81,7 @@ export default function SettingsPage() {
           <div className="sm:col-span-2"><Field label="Pie del ticket (opcional)"><input className="input" value={s.receipt_footer ?? ''} onChange={(e) => setS({ ...s, receipt_footer: e.target.value })} /></Field></div>
           <div className="sm:col-span-2 flex justify-end"><button className="btn btn-primary" disabled={busy} onClick={save}>Guardar ajustes</button></div>
         </div>
+        <BackupCard />
       </div>
     </AppShell>
   )

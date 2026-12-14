@@ -66,6 +66,7 @@ La `service_role` es secreta: úsala solo en tu PC, nunca la subas a Git ni al n
 Ver `docs/INSTALACION_LOCAL.md` (Supabase CLI + Docker + una PC en el local).
 
 ## Respaldos y mantenimiento
+- **Desde el sistema:** ejecuta una vez `supabase/migrations/20261214000000_respaldo_y_espacio.sql`. El administrador ve un aviso cuando la base pasa de 400 MB (80 % de los 500 MB) y en *Ajustes → Espacio y respaldo* descarga un ZIP restaurable (datos, fotos subidas e instrucciones).
 - El plan Free **no incluye respaldos automáticos**: ejecuta `npm run backup` cada semana y guarda la carpeta fuera del local.
 - Supabase Free **pausa** el proyecto tras ~7 días sin actividad. Un restaurante abierto no lo notará; si cierras varios días, usa el flujo opcional `.github/workflows/keepalive.yml`.
 
